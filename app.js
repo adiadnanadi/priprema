@@ -430,6 +430,15 @@ JSON mora imati TAČNO ovu strukturu (ključevi istim imenom):
   "obliciRada": ["..."],
   "sredstva": ["..."],
   "korelacija": ["..."],
+  "crtez": {
+    "naslov": "...",
+    "opis": "...",
+    "elementi": [
+      { "tip": "pravougaonik", "x": 8, "y": 8, "w": 26, "h": 12, "boja": "svijetloplava", "ispuna": true, "zaobljen": true },
+      { "tip": "strelica", "x1": 34, "y1": 14, "x2": 46, "y2": 14, "boja": "siva" },
+      { "tip": "tekst", "x": 21, "y": 14, "tekst": "...", "velicina": 2, "bold": true, "poravnanje": "centar" }
+    ]
+  },
   "artikulacija": [
     { "faza": "...", "trajanje": 5, "nastavnik": ["..."], "ucenik": ["..."] }
   ],
@@ -456,11 +465,12 @@ PRAVILA (SVA MORAJU BITI ISPUNJENA — priprema mora biti bogata, iscrpna i duga
    - „ucenik“ je niz od 3–6 stavki (ukupno najmanje 50 riječi po fazi): konkretne aktivnosti učenika, zapažanja, zapisi u bilježnicu, odgovori i rješenja.
    - Koristi bogat, precizan stručni jezik; navodi konkretne brojeve, formule, primjere i korake postupka — bez opštih fraza.
 4. planPloce: 6–9 cjelina; svaka ima 4–7 kratkih stavki (ključni pojmovi, definicije, formule zapisane običnim tekstom i simbolima, koraci, poređenja). kljucnaPoruka: 1–2 rečenice koje sažimaju suštinu teme.
-5. pitanja: tačno 9 pitanja za radni listić; „bodovi“ su cijeli brojevi veći od 0; ZBIR bodova MORA biti tačno 25. „tip“ je jedan od: „dopuna“, „kratki odgovor“, „tabela“, „račun“, „obrazloženje“ (koristi različite tipove). „odgovor“ je potpuno i precizno rješenje (1–3 rečenice, sa postupkom gdje treba).
-6. domacaZadaca: 3–5 stavki; svaka opisuje konkretan zadatak (šta uraditi, iz čega, kako provjeriti) u 1–2 rečenice.
-7. evaluacija.kriteriji: 5–7 mjerljivih kriterija uspješnosti (npr. „Najmanje 80% učenika može...“). evaluacija.poteskoce: 4–6 parova problem/rješenje (konkretna poteškoća i konkretna nastavna strategija). evaluacija.napomene: 4–6 savjeta za nastavnika (diferencijacija, tempo, sredstva, sigurnost). evaluacija.literatura: 2–4 izvora (udžbenik, zbirka, relevantni online izvor) — bez izmišljenih citata.
-8. Sadržaj mora biti stručno tačan, konkretan, prilagođen razredu, tipu časa i broju učenika. Uvaži napomene korisnika ako su date.
-9. NE skraćuj i ne sažimaj: svaki niz mora imati najmanje onoliko stavki koliko je propisano, a svaka stavka mora biti razvijena i informativna. Cilj je iscrpna priprema od 9 do 12 stranica.`;
+5. crtez: OBAVEZNA tematska ilustracija prilagođena nastavnoj jedinici (npr. shema uređaja ili kola, geometrijska konstrukcija, koordinatni graf, presjek, dijagram toka, hemijska veza, biološki crtež, vremenska linija ili simbol teme) sa 12–24 elementa na platnu 100×60 (x: 0–100 lijevo→desno, y: 0–60 odozgo→dolje). Tipovi elemenata: „linija“ i „strelica“ (x1,y1,x2,y2; opciono isprekidana), „putanja“ (tacke: [[x,y],...]; opciono strelica, isprekidana), „krug“ (x,y,r), „elipsa“ (x,y,rx,ry), „pravougaonik“ (x,y,w,h; opciono zaobljen), „poligon“ (tacke: [[x,y],...]), „tekst“ (x,y,tekst,velicina 1–4,bold,poravnanje „lijevo“/„centar“/„desno“). Za oblike možeš dodati „boja“ (plava, svijetloplava, zelena, narandzasta, zlatna, crvena, tamna, siva, bijela), „ispuna“ (true/false) i „debljina“ (0.5–3). Kratki natpisi (2–6 riječi), bez preklapanja, sve unutar platna. Pazi na raspored: natpisi moraju stati unutar oblika i ne smiju prelaziti linije; veličina 2–3 za glavne natpise; popuni platno smisleno i koristi oznake koje pripadaju zadatoj temi. Nacrtaj pravi tematski crtež koji objašnjava suštinu — ne samo prazne kućice ili ukrasni okvir. „opis“ je jedna rečenica ispod crteža.
+6. pitanja: tačno 9 pitanja za radni listić; „bodovi“ su cijeli brojevi veći od 0; ZBIR bodova MORA biti tačno 25. „tip“ je jedan od: „dopuna“, „kratki odgovor“, „tabela“, „račun“, „obrazloženje“ (koristi različite tipove). „odgovor“ je potpuno i precizno rješenje (1–3 rečenice, sa postupkom gdje treba).
+7. domacaZadaca: 3–5 stavki; svaka opisuje konkretan zadatak (šta uraditi, iz čega, kako provjeriti) u 1–2 rečenice.
+8. evaluacija.kriteriji: 5–7 mjerljivih kriterija uspješnosti (npr. „Najmanje 80% učenika može...“). evaluacija.poteskoce: 4–6 parova problem/rješenje (konkretna poteškoća i konkretna nastavna strategija). evaluacija.napomene: 4–6 savjeta za nastavnika (diferencijacija, tempo, sredstva, sigurnost). evaluacija.literatura: 2–4 izvora (udžbenik, zbirka, relevantni online izvor) — bez izmišljenih citata.
+9. Sadržaj mora biti stručno tačan, konkretan, prilagođen razredu, tipu časa i broju učenika. Uvaži napomene korisnika ako su date.
+10. NE skraćuj i ne sažimaj: svaki niz mora imati najmanje onoliko stavki koliko je propisano, a svaka stavka mora biti razvijena i informativna. Cilj je iscrpna priprema od 9 do 12 stranica.`;
 }
 
 function buildUserPrompt(form, totalMinutes, attempt, lastError) {
@@ -483,6 +493,7 @@ function buildUserPrompt(form, totalMinutes, attempt, lastError) {
   lines.push('- planPloce: 6–9 cjelina sa po 4–7 stavki + kljucnaPoruka.');
   lines.push('- pitanja: tačno 9 pitanja, zbir bodova = 25, različiti tipovi, potpuni odgovori; domacaZadaca 3–5 stavki.');
   lines.push('- evaluacija: kriteriji 5–7, poteskoce 4–6, napomene 4–6, literatura 2–4.');
+  lines.push('- crtez: obavezna tematska ilustracija (12–24 elementa, platno 100×60, x 0–100, y 0–60, kratki natpisi bez preklapanja).');
   lines.push('');
   lines.push('Vrati isključivo validan JSON objekat po zadatoj strukturi, bez teksta prije ili poslije JSON-a.');
   if (attempt > 1) {
@@ -577,6 +588,370 @@ function asItems(v) {
     .split(/\r?\n+/)
     .map((line) => line.replace(/^\s*(?:[-–—*•·]|\d+[.)])\s+/, '').trim())
     .filter(Boolean);
+}
+
+/* ==========================================================================
+   Ilustracija teme (crtez) — normalizacija vektorskih primitiva
+   ========================================================================== */
+
+const SKETCH_COLORS = ['plava', 'svijetloplava', 'zelena', 'narandzasta', 'zlatna', 'crvena', 'tamna', 'siva', 'bijela'];
+const SKETCH_TIPS = ['linija', 'strelica', 'putanja', 'krug', 'elipsa', 'pravougaonik', 'poligon', 'tekst'];
+const SKETCH_COLOR_ALIASES = {
+  plava: 'plava', plav: 'plava', blue: 'plava',
+  svijetloplava: 'svijetloplava', svijetloplav: 'svijetloplava', lightblue: 'svijetloplava', svijetloplava2: 'svijetloplava',
+  zelena: 'zelena', zelen: 'zelena', green: 'zelena',
+  narandzasta: 'narandzasta', narandzast: 'narandzasta', orange: 'narandzasta',
+  zlatna: 'zlatna', zlatn: 'zlatna', yellow: 'zlatna', gold: 'zlatna', zuta: 'zlatna', zut: 'zlatna',
+  crvena: 'crvena', crven: 'crvena', red: 'crvena',
+  tamna: 'tamna', tamno: 'tamna', dark: 'tamna', crna: 'tamna', black: 'tamna',
+  siva: 'siva', sivo: 'siva', gray: 'siva', grey: 'siva',
+  bijela: 'bijela', bijelo: 'bijela', white: 'bijela'
+};
+const SKETCH_TIP_ALIASES = {
+  linija: 'linija', line: 'linija', crta: 'linija',
+  strelica: 'strelica', arrow: 'strelica', vektor: 'strelica',
+  putanja: 'putanja', path: 'putanja', kriva: 'putanja', graf: 'putanja', graph: 'putanja',
+  krug: 'krug', circle: 'krug',
+  elipsa: 'elipsa', ellipse: 'elipsa', oval: 'elipsa',
+  pravougaonik: 'pravougaonik', pravougaonik2: 'pravougaonik', rectangle: 'pravougaonik', kvadrat: 'pravougaonik', box: 'pravougaonik', okvir: 'pravougaonik',
+  poligon: 'poligon', polygon: 'poligon', trougao: 'poligon', trokut: 'poligon', triangle: 'poligon',
+  tekst: 'tekst', text: 'tekst', label: 'tekst', oznaka: 'tekst', napomena: 'tekst'
+};
+
+function sketchNorm(v) {
+  return asString(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+function sketchTruthy(v) {
+  return v === true || v === 1 || sketchNorm(v) === 'true' || sketchNorm(v) === 'da';
+}
+function sketchNum(v, def, min, max) {
+  if (v == null) return def;
+  if (typeof v === 'string' && !v.trim()) return def;
+  const n = Number(String(v).replace(',', '.'));
+  if (!Number.isFinite(n)) return def;
+  const clamped = Math.min(max, Math.max(min, n));
+  return Math.round(clamped * 10) / 10;
+}
+function sketchColor(v, fallback) {
+  const key = sketchNorm(v).replace(/[\s_-]+/g, '');
+  return SKETCH_COLOR_ALIASES[key] || fallback;
+}
+function sketchPoints(v, minPts, maxPts) {
+  if (!Array.isArray(v)) return null;
+  const pts = [];
+  for (const p of v) {
+    if (pts.length >= maxPts) break;
+    let x;
+    let y;
+    if (Array.isArray(p) && p.length >= 2) { x = p[0]; y = p[1]; }
+    else if (p && typeof p === 'object') { x = p.x; y = p.y; }
+    else continue;
+    const nx = Number(x);
+    const ny = Number(y);
+    if (!Number.isFinite(nx) || !Number.isFinite(ny)) continue;
+    pts.push([sketchNum(nx, 0, 0, 100), sketchNum(ny, 0, 0, 60)]);
+  }
+  return pts.length >= minPts ? pts : null;
+}
+
+function normalizeSketchElement(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const rawTip = sketchNorm(raw.tip || raw.vrsta || raw.type);
+  const tip = SKETCH_TIP_ALIASES[rawTip] || rawTip;
+  if (!SKETCH_TIPS.includes(tip)) return null;
+  const boja = sketchColor(raw.boja || raw.color || raw.colorName, tip === 'tekst' ? 'tamna' : 'plava');
+  const rawDebljina = raw.debljina != null ? raw.debljina
+    : (raw.strokeWidth != null ? raw.strokeWidth
+      : (raw.lineWidth != null ? raw.lineWidth
+        : (typeof raw.stroke === 'number' ? raw.stroke : undefined)));
+  const debljina = sketchNum(rawDebljina, 1.5, 0.5, 3);
+
+  if (tip === 'tekst') {
+    const tekst = asString(raw.tekst || raw.text || raw.label || raw.oznaka).replace(/\s+/g, ' ').slice(0, 46);
+    if (!tekst) return null;
+    const por = sketchNorm(raw.poravnanje || raw.align || raw.anchor);
+    const poravnanje = /lijev|left|start/.test(por) ? 'lijevo' : /desn|right|end/.test(por) ? 'desno' : 'centar';
+    return {
+      tip,
+      x: sketchNum(raw.x, 50, 0, 100),
+      y: sketchNum(raw.y, 30, 0, 60),
+      tekst,
+      velicina: Math.round(sketchNum(raw.velicina || raw.size || raw.fontSize, 2, 1, 4)),
+      bold: sketchTruthy(raw.bold || raw.podebljano),
+      poravnanje,
+      boja: boja === 'plava' ? 'tamna' : boja,
+      debljina
+    };
+  }
+
+  const rawFill = raw.ispuna != null ? raw.ispuna : (raw.fill != null ? raw.fill : raw.popunjeno);
+  const ispuna = sketchTruthy(rawFill);
+
+  if (tip === 'krug') {
+    return {
+      tip,
+      x: sketchNum(raw.x, 50, 0, 100),
+      y: sketchNum(raw.y, 30, 0, 60),
+      r: sketchNum(raw.r || raw.radius || raw.poluprecnik, 8, 1, 40),
+      ispuna,
+      boja,
+      debljina
+    };
+  }
+  if (tip === 'elipsa') {
+    return {
+      tip,
+      x: sketchNum(raw.x, 50, 0, 100),
+      y: sketchNum(raw.y, 30, 0, 60),
+      rx: sketchNum(raw.rx || raw.radiusX, 14, 1, 45),
+      ry: sketchNum(raw.ry || raw.radiusY, 8, 1, 30),
+      ispuna,
+      boja,
+      debljina
+    };
+  }
+  if (tip === 'pravougaonik') {
+    const x = sketchNum(raw.x, 30, 0, 99);
+    const y = sketchNum(raw.y, 20, 0, 59);
+    return {
+      tip,
+      x,
+      y,
+      w: sketchNum(raw.w != null ? raw.w : (raw.width != null ? raw.width : raw.sirina), 24, 1, 100 - x),
+      h: sketchNum(raw.h != null ? raw.h : (raw.height != null ? raw.height : raw.visina), 14, 1, 60 - y),
+      ispuna,
+      zaobljen: sketchTruthy(raw.zaobljen || raw.rounded || raw.zaobljeno),
+      boja,
+      debljina
+    };
+  }
+  if (tip === 'poligon') {
+    const tacke = sketchPoints(raw.tacke || raw.points || raw.vertices || raw.tackePoligona, 3, 12);
+    if (!tacke) return null;
+    return { tip, tacke, ispuna, boja, debljina };
+  }
+  if (tip === 'putanja') {
+    const tacke = sketchPoints(raw.tacke || raw.points || raw.koordinate, 2, 30);
+    if (!tacke) return null;
+    return {
+      tip,
+      tacke,
+      strelica: sketchTruthy(raw.strelica || raw.arrow),
+      isprekidana: sketchTruthy(raw.isprekidana || raw.dashed),
+      boja,
+      debljina
+    };
+  }
+  return {
+    tip,
+    x1: sketchNum(raw.x1, 20, 0, 100),
+    y1: sketchNum(raw.y1, 30, 0, 60),
+    x2: sketchNum(raw.x2, 80, 0, 100),
+    y2: sketchNum(raw.y2, 30, 0, 60),
+    isprekidana: sketchTruthy(raw.isprekidana || raw.dashed),
+    boja,
+    debljina
+  };
+}
+
+function sketchWrap(text, width, maxLines) {
+  const words = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    if (!cur) cur = w;
+    else if (cur.length + 1 + w.length <= width) cur += ' ' + w;
+    else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  const out = lines.slice(0, maxLines);
+  if (lines.length > maxLines) {
+    out[maxLines - 1] = out[maxLines - 1].slice(0, Math.max(1, width - 1)) + '…';
+  }
+  return out.map((line) => line.slice(0, width + 1));
+}
+
+function buildFallbackCrtez(planPloce, form) {
+  const cjeline = planPloce && Array.isArray(planPloce.cjeline) ? planPloce.cjeline : [];
+  const labels = [];
+  for (const c of cjeline) {
+    const s = asString(c && c.podnaslov).slice(0, 30);
+    if (s && !labels.includes(s)) labels.push(s);
+    if (labels.length === 4) break;
+  }
+  const defaults = ['Definicija', 'Princip rada', 'Primjena', 'Ključni pojmovi'];
+  while (labels.length < 4) labels.push(defaults[labels.length]);
+  const title = asString((planPloce && planPloce.naslov) || (form && form.tema)) || 'Tema časa';
+  const titleLines = sketchWrap(title, 22, 3);
+  const elementi = [];
+
+  const boxes = [
+    { x: 4, y: 39, w: 25, h: 12, color: 'svijetloplava', label: labels[0], ax: 29, ay: 45, bx: 36, by: 34 },
+    { x: 4, y: 9, w: 25, h: 12, color: 'zelena', label: labels[1], ax: 29, ay: 15, bx: 36, by: 26 },
+    { x: 71, y: 39, w: 25, h: 12, color: 'narandzasta', label: labels[2], ax: 71, ay: 45, bx: 64, by: 34 },
+    { x: 71, y: 9, w: 25, h: 12, color: 'zlatna', label: labels[3], ax: 71, ay: 15, bx: 64, by: 26 }
+  ];
+  for (const b of boxes) {
+    elementi.push({
+      tip: 'pravougaonik', x: b.x, y: b.y, w: b.w, h: b.h,
+      boja: b.color, ispuna: true, debljina: 1.8, zaobljen: true
+    });
+    const lines = sketchWrap(b.label, 18, 2);
+    lines.forEach((line, i) => {
+      elementi.push({
+        tip: 'tekst',
+        x: b.x + b.w / 2,
+        y: b.y + b.h / 2 - ((lines.length - 1) / 2 - i) * 4.2,
+        tekst: line, velicina: 2, bold: true, boja: 'tamna', poravnanje: 'centar', debljina: 1
+      });
+    });
+    elementi.push({
+      tip: 'strelica', x1: b.ax, y1: b.ay, x2: b.bx, y2: b.by,
+      boja: 'siva', debljina: 1.8
+    });
+  }
+
+  elementi.push({
+    tip: 'pravougaonik', x: 36, y: 21, w: 28, h: 18,
+    boja: 'plava', ispuna: true, debljina: 2.4, zaobljen: true
+  });
+  titleLines.forEach((line, i) => {
+    elementi.push({
+      tip: 'tekst',
+      x: 50,
+      y: 30 - ((titleLines.length - 1) / 2 - i) * 4.6,
+      tekst: line, velicina: 2, bold: true, boja: 'tamna', poravnanje: 'centar', debljina: 1
+    });
+  });
+
+  return {
+    naslov: 'Konceptualna mapa: ' + title.slice(0, 70),
+    opis: 'Pregled najvažnijih cjelina nastavne jedinice i njihove međusobne veze.',
+    elementi,
+    auto: true
+  };
+}
+
+function normalizeCrtez(raw, planPloce, form) {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const naslov = asString(r.naslov || r.title).replace(/\s+/g, ' ').slice(0, 90);
+  const opis = asString(r.opis || r.description).replace(/\s+/g, ' ').slice(0, 220);
+  const list = Array.isArray(r.elementi) ? r.elementi : (Array.isArray(r.elements) ? r.elements : []);
+  const elementi = [];
+  let shapes = 0;
+  for (const item of list) {
+    if (elementi.length >= 28) break;
+    const el = normalizeSketchElement(item);
+    if (el) {
+      elementi.push(el);
+      if (el.tip !== 'tekst') shapes++;
+    }
+  }
+  if (elementi.length >= 4 && shapes >= 2) {
+    return { naslov: naslov || 'Ilustracija teme', opis, elementi, auto: false };
+  }
+  const fallback = buildFallbackCrtez(planPloce, form);
+  if (naslov) fallback.naslov = naslov;
+  if (opis) fallback.opis = opis;
+  return fallback;
+}
+
+/* Vektorski prikaz crteža za HTML pregled (bez eksternih biblioteka). */
+const SKETCH_CSS_COLORS = {
+  plava: '#004987', svijetloplava: '#2f8fd0', zelena: '#23883f', narandzasta: '#d97706',
+  zlatna: '#c8921a', crvena: '#b03030', tamna: '#1f2933', siva: '#6b7280', bijela: '#ffffff'
+};
+
+function sketchCssColor(name) {
+  return SKETCH_CSS_COLORS[name] || SKETCH_CSS_COLORS.plava;
+}
+function sketchFillAttrs(el) {
+  if (!el.ispuna) return 'fill="none"';
+  if (el.boja === 'bijela') return 'fill="#ffffff" fill-opacity="0.95"';
+  return 'fill="' + sketchCssColor(el.boja) + '" fill-opacity="0.16"';
+}
+function sketchSvgStroke(el) {
+  return 'stroke="' + sketchCssColor(el.boja) + '" stroke-width="' +
+    (Math.round((0.18 + (Number(el.debljina) || 1.5) * 0.16) * 1000) / 1000) +
+    '" stroke-linecap="round" stroke-linejoin="round"' +
+    (el.isprekidana ? ' stroke-dasharray="2.4 1.8"' : '');
+}
+function sketchArrowSvg(x1, y1, x2, y2, boja) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.sqrt(dx * dx + dy * dy);
+  if (len < 0.6) return '';
+  const ux = dx / len;
+  const uy = dy / len;
+  const size = 2.5;
+  const half = 1.25;
+  const bx = x2 - ux * size;
+  const by = y2 - uy * size;
+  const pts = [
+    x2.toFixed(1) + ',' + y2.toFixed(1),
+    (bx - uy * half).toFixed(1) + ',' + (by + ux * half).toFixed(1),
+    (bx + uy * half).toFixed(1) + ',' + (by - ux * half).toFixed(1)
+  ].join(' ');
+  return '<polygon points="' + pts + '" fill="' + sketchCssColor(boja) + '"/>';
+}
+
+function renderCrtezSvg(crtez) {
+  if (!crtez || !Array.isArray(crtez.elementi)) return '';
+  const e = escapeHtml;
+  const label = e((crtez.naslov || 'Ilustracija teme') + (crtez.opis ? ' — ' + crtez.opis : ''));
+  const parts = [];
+  for (const el of crtez.elementi) {
+    if (!el || !el.tip) continue;
+    const stroke = sketchSvgStroke(el);
+    switch (el.tip) {
+      case 'linija':
+        parts.push('<line x1="' + el.x1 + '" y1="' + el.y1 + '" x2="' + el.x2 + '" y2="' + el.y2 + '" ' + stroke + '/>');
+        break;
+      case 'strelica':
+        parts.push('<line x1="' + el.x1 + '" y1="' + el.y1 + '" x2="' + el.x2 + '" y2="' + el.y2 + '" ' + stroke + '/>');
+        parts.push(sketchArrowSvg(el.x1, el.y1, el.x2, el.y2, el.boja));
+        break;
+      case 'putanja': {
+        if (!el.tacke || el.tacke.length < 2) break;
+        const pts = el.tacke.map((p) => p[0] + ',' + p[1]).join(' ');
+        parts.push('<polyline points="' + pts + '" fill="none" ' + stroke + '/>');
+        if (el.strelica) {
+          const n = el.tacke.length;
+          parts.push(sketchArrowSvg(el.tacke[n - 2][0], el.tacke[n - 2][1], el.tacke[n - 1][0], el.tacke[n - 1][1], el.boja));
+        }
+        break;
+      }
+      case 'krug':
+        parts.push('<circle cx="' + el.x + '" cy="' + el.y + '" r="' + el.r + '" ' + sketchFillAttrs(el) + ' ' + stroke + '/>');
+        break;
+      case 'elipsa':
+        parts.push('<ellipse cx="' + el.x + '" cy="' + el.y + '" rx="' + el.rx + '" ry="' + el.ry + '" ' + sketchFillAttrs(el) + ' ' + stroke + '/>');
+        break;
+      case 'pravougaonik':
+        parts.push('<rect x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + el.h + '"' +
+          (el.zaobljen ? ' rx="1.6"' : '') + ' ' + sketchFillAttrs(el) + ' ' + stroke + '/>');
+        break;
+      case 'poligon': {
+        if (!el.tacke || el.tacke.length < 3) break;
+        const pts = el.tacke.map((p) => p[0] + ',' + p[1]).join(' ');
+        parts.push('<polygon points="' + pts + '" ' + sketchFillAttrs(el) + ' ' + stroke + '/>');
+        break;
+      }
+      case 'tekst': {
+        const size = ({ 1: 1.9, 2: 2.6, 3: 3.3, 4: 4.0 })[el.velicina] || 2.6;
+        const anchor = el.poravnanje === 'lijevo' ? 'start' : el.poravnanje === 'desno' ? 'end' : 'middle';
+        parts.push('<text x="' + el.x + '" y="' + el.y + '" text-anchor="' + anchor +
+          '" dominant-baseline="central" font-family="Lora, Georgia, serif" font-size="' + size +
+          '"' + (el.bold ? ' font-weight="700"' : '') + ' fill="' + sketchCssColor(el.boja) + '">' +
+          e(el.tekst) + '</text>');
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60" preserveAspectRatio="xMidYMid meet" ' +
+    'class="prep-figure-svg" role="img" aria-label="' + label + '">' + parts.join('') + '</svg>';
 }
 
 function normalizePrep(data, form) {
@@ -676,6 +1051,7 @@ function normalizePrep(data, form) {
   const legacyNapomene = asString(data.napomene);
   if (!napomene.length && legacyNapomene) napomene.push(legacyNapomene);
   const literatura = asItems(ev.literatura);
+  const crtez = normalizeCrtez(data.crtez || data.ilustracija || data.illustration, planPloce, form);
 
   return {
     ciljevi,
@@ -684,6 +1060,7 @@ function normalizePrep(data, form) {
     obliciRada: asItems(data.obliciRada),
     sredstva: asItems(data.sredstva),
     korelacija: asItems(data.korelacija),
+    crtez,
     artikulacija,
     planPloce,
     pitanja,
@@ -705,6 +1082,7 @@ function prepDetailScore(prep) {
   const ev = prep.evaluacija || {};
   score += (ev.kriteriji || []).length + (ev.poteskoce || []).length;
   score += (ev.napomene || []).length + (ev.literatura || []).length;
+  if (prep.crtez && !prep.crtez.auto) score += 10 + Math.min(14, prep.crtez.elementi.length);
   return score;
 }
 
@@ -736,6 +1114,7 @@ function prepDetailIssues(prep) {
   need('moguće poteškoće', (ev.poteskoce || []).length, 3);
   need('napomene za nastavnika', (ev.napomene || []).length, 3);
   need('literatura', (ev.literatura || []).length, 2);
+  if (!prep.crtez || prep.crtez.auto || prep.crtez.elementi.length < 8) issues.push('tematska ilustracija (crtež)');
   return issues;
 }
 
@@ -805,6 +1184,15 @@ function renderPreview(prep, form) {
         '<tr><td class="faza">' + e(k.pojam) + '</td><td>' + e(k.objasnjenje || '—') + '</td></tr>'
       ).join('') +
       '</tbody></table>';
+  }
+
+  html += h3('Ilustracija teme');
+  if (prep.crtez) {
+    html += '<figure class="prep-figure" data-auto="' + (prep.crtez.auto ? '1' : '0') + '">' +
+      '<div class="prep-figure-canvas">' + renderCrtezSvg(prep.crtez) + '</div>' +
+      '<figcaption><b>' + e(prep.crtez.naslov || 'Ilustracija teme') + '</b>' +
+      (prep.crtez.opis ? ' <span>' + e(prep.crtez.opis) + '</span>' : '') + '</figcaption>' +
+      '</figure>';
   }
 
   html += h3('Artikulacija nastavnog časa (' + prep.ukupnoTrajanje + ' minuta)');

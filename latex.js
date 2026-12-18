@@ -98,7 +98,7 @@ const TEX_UNICODE = {
   '∂': '$\\partial$', '∆': '$\\Delta$', 'Δ': '$\\Delta$', '∇': '$\\nabla$', '√': '$\\surd$',
   '±': '$\\pm$', '∓': '$\\mp$', '×': '$\\times$', '÷': '$\\div$',
   '·': '$\\cdot$', '∙': '$\\cdot$', 'µ': '$\\mu$', '−': '$-$',
-  '–': '--', '—': '---', '…': '\\ldots{}', '•': '\\textbullet{}', '‰': '\\textperthousand{}',
+  '–': '--', '—': '---', '‐': '-', '‑': '-', '…': '\\ldots{}', '•': '\\textbullet{}', '‰': '\\textperthousand{}',
   '„': ',,', '“': "''", '”': "''", '‘': '`', '’': "'", '‚': ',',
   '°': '$^\\circ$',
   '²': '\\textsuperscript{2}', '³': '\\textsuperscript{3}', '¹': '\\textsuperscript{1}',
@@ -172,6 +172,100 @@ function texText(input) {
   return out;
 }
 
+const SKETCH_TEX_COLORS = {
+  plava: 'sketchblue', svijetloplava: 'sketchlightblue', zelena: 'sketchgreen',
+  narandzasta: 'sketchorange', zlatna: 'sketchgold', crvena: 'sketchred',
+  tamna: 'sketchdark', siva: 'sketchgray', bijela: 'white'
+};
+
+function sketchTexNum(v, def) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.round(n * 10) / 10 : def;
+}
+function sketchTexColor(name) {
+  return SKETCH_TEX_COLORS[name] || SKETCH_TEX_COLORS.plava;
+}
+function sketchTexLineWidth(d) {
+  return (0.2 + Math.max(0.5, Math.min(3, Number(d) || 1.5)) * 0.45).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + 'pt';
+}
+
+/* Siguran TikZ crtež iz normalizovanih vektorskih primitiva (kanva 100×60). */
+function buildSketchTikz(sketch) {
+  const elements = sketch && Array.isArray(sketch.elementi) ? sketch.elementi : [];
+  if (!elements.length) return '';
+  const lines = ['\\begin{tikzpicture}[x=0.0080\\linewidth,y=-0.0080\\linewidth,line cap=round,line join=round]'];
+  lines.push('  \\useasboundingbox (0,0) rectangle (100,60);');
+  const arrowTip = '-{Latex[length=1.7mm,width=1.25mm]}';
+  const fillOf = (el, color) => {
+    if (!el.ispuna) return '';
+    return el.boja === 'bijela' ? 'fill=white' : 'fill=' + color + '!18';
+  };
+  const drawOpts = (el, color, extra) => {
+    const opts = ['draw=' + color, 'line width=' + sketchTexLineWidth(el.debljina)];
+    const fill = fillOf(el, color);
+    if (fill) opts.push(fill);
+    if (el.isprekidana) opts.push('dashed');
+    if (el.zaobljen) opts.push('rounded corners=1.2mm');
+    if (extra) opts.push(extra);
+    return opts.join(', ');
+  };
+
+  for (const el of elements) {
+    if (!el || !el.tip) continue;
+    const color = sketchTexColor(el.boja);
+    if (el.tip === 'linija' || el.tip === 'strelica') {
+      const extra = el.tip === 'strelica' ? arrowTip : '';
+      lines.push('  \\draw[' + drawOpts(el, color, extra) + '] (' +
+        sketchTexNum(el.x1, 20) + ',' + sketchTexNum(el.y1, 30) + ') -- (' +
+        sketchTexNum(el.x2, 80) + ',' + sketchTexNum(el.y2, 30) + ');');
+      continue;
+    }
+    if (el.tip === 'putanja') {
+      const pts = Array.isArray(el.tacke) ? el.tacke : [];
+      if (pts.length < 2) continue;
+      const extra = el.strelica ? arrowTip : '';
+      const coords = pts.map((p) => '(' + sketchTexNum(p[0], 0) + ',' + sketchTexNum(p[1], 0) + ')').join(' -- ');
+      lines.push('  \\draw[' + drawOpts(el, color, extra) + '] ' + coords + ';');
+      continue;
+    }
+    if (el.tip === 'krug') {
+      lines.push('  \\draw[' + drawOpts(el, color) + '] (' + sketchTexNum(el.x, 50) + ',' + sketchTexNum(el.y, 30) +
+        ') circle[radius=' + sketchTexNum(el.r, 8) + '];');
+      continue;
+    }
+    if (el.tip === 'elipsa') {
+      lines.push('  \\draw[' + drawOpts(el, color) + '] (' + sketchTexNum(el.x, 50) + ',' + sketchTexNum(el.y, 30) +
+        ') ellipse[x radius=' + sketchTexNum(el.rx, 14) + ', y radius=' + sketchTexNum(el.ry, 8) + '];');
+      continue;
+    }
+    if (el.tip === 'pravougaonik') {
+      const x = sketchTexNum(el.x, 30);
+      const y = sketchTexNum(el.y, 20);
+      const w = sketchTexNum(el.w, 24);
+      const h = sketchTexNum(el.h, 14);
+      lines.push('  \\draw[' + drawOpts(el, color) + '] (' + x + ',' + y + ') rectangle (' + (x + w) + ',' + (y + h) + ');');
+      continue;
+    }
+    if (el.tip === 'poligon') {
+      const pts = Array.isArray(el.tacke) ? el.tacke : [];
+      if (pts.length < 3) continue;
+      const coords = pts.map((p) => '(' + sketchTexNum(p[0], 0) + ',' + sketchTexNum(p[1], 0) + ')').join(' -- ');
+      lines.push('  \\draw[' + drawOpts(el, color) + '] ' + coords + ' -- cycle;');
+      continue;
+    }
+    if (el.tip === 'tekst') {
+      const label = texText(el.tekst || '');
+      if (!label) continue;
+      const anchor = el.poravnanje === 'lijevo' ? 'west' : el.poravnanje === 'desno' ? 'east' : 'center';
+      const size = ['\\scriptsize', '\\footnotesize', '\\small', '\\normalsize'][Math.max(1, Math.min(4, Math.round(Number(el.velicina) || 2))) - 1];
+      lines.push('  \\node[anchor=' + anchor + ', inner sep=1pt] at (' + sketchTexNum(el.x, 50) + ',' + sketchTexNum(el.y, 30) +
+        ') {\\color{' + color + '}' + size + (el.bold ? '\\bfseries' : '') + ' ' + label + '};');
+    }
+  }
+  lines.push('\\end{tikzpicture}');
+  return lines.join('\n');
+}
+
 function buildLatex(prep, form) {
   const rawSchool = form.skola || 'Škola';
   const shortSchool = rawSchool.length > 36 ? rawSchool.slice(0, 35).trim() + '…' : rawSchool;
@@ -238,6 +332,24 @@ function buildLatex(prep, form) {
     \hline
 ${termRows}
 \end{tabularx}
+\end{tcolorbox}
+\normalsize`
+    : '';
+
+  const sketch = prep.crtez && Array.isArray(prep.crtez.elementi) ? prep.crtez : null;
+  const sketchTikz = sketch ? buildSketchTikz(sketch) : '';
+  const illustrationSection = sketch && sketchTikz
+    ? String.raw`
+
+% ==================== ILUSTRACIJA TEME ====================
+\Needspace{22\baselineskip}
+\normalsize
+\section{Ilustracija teme}
+
+\begin{tcolorbox}[colback=white, colframe=primaryblue, boxrule=1pt, arc=3pt, left=4pt, right=4pt, top=6pt, bottom=6pt, title={\faLightbulb\ ILUSTRACIJA TEME — ${texText(sketch.naslov || 'Ilustracija teme')}}, fonttitle=\bfseries\small, breakable]
+\centering
+${sketchTikz}
+${sketch.opis ? '\\par\\vspace{3pt}{\\footnotesize\\itshape ' + texText(sketch.opis) + '}' : ''}
 \end{tcolorbox}
 \normalsize`
     : '';
@@ -419,6 +531,7 @@ ${evLiteratura.map((x) => '    \\item ' + texText(x)).join('\n')}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{tikz}
+\usetikzlibrary{arrows.meta}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{multirow}
@@ -446,6 +559,14 @@ ${evLiteratura.map((x) => '    \\item ' + texText(x)).join('\n')}
 \definecolor{darkgray}{RGB}{45, 45, 45}
 \definecolor{lightgray}{RGB}{240, 240, 240}
 \definecolor{goldcolor}{RGB}{241, 196, 15}
+\definecolor{sketchblue}{RGB}{0, 73, 135}
+\definecolor{sketchlightblue}{RGB}{47, 143, 208}
+\definecolor{sketchgreen}{RGB}{35, 136, 63}
+\definecolor{sketchorange}{RGB}{217, 119, 6}
+\definecolor{sketchgold}{RGB}{200, 146, 26}
+\definecolor{sketchred}{RGB}{176, 48, 48}
+\definecolor{sketchdark}{RGB}{31, 41, 51}
+\definecolor{sketchgray}{RGB}{107, 114, 128}
 
 % ===== ZAGLAVLJE / PODNOŽJE =====
 \setlength{\headheight}{14pt}
@@ -598,6 +719,7 @@ ${listItems(prep.ciljevi.funkcionalni)}
 \end{itemize}
 \end{tcolorbox}
 ${termSection}
+${illustrationSection}
 
 % ==================== ARTIKULACIJA ====================
 \Needspace{14\baselineskip}
@@ -693,5 +815,5 @@ ${literatureSection}
 
 /* Za testiranje iz Node-a (nema efekta u pregledniku) */
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { texText, cleanInlineText, escapeHtml, buildLatex, makeFilename, getSchoolYear, casLabel, pointsWord };
+  module.exports = { texText, cleanInlineText, escapeHtml, buildLatex, buildSketchTikz, makeFilename, getSchoolYear, casLabel, pointsWord };
 }

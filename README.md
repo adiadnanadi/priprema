@@ -7,6 +7,7 @@ Web aplikacija u kojoj nastavnik unese podatke o nastavnom času, izabere **besp
 - pripremu u čistom **LaTeX-u** (`.tex` za preuzimanje),
 - **PDF** koji se automatski kompajlira (A4, naslovna strana, tabele, plan ploče, radni listić),
 - **detaljnu pripremu od 9 i više stranica** — artikulacija časa sa iscrpnim aktivnostima nastavnika i učenika, ključni pojmovi, plan ploče u više cjelina sa ključnom porukom, radni listić sa prostorom za odgovore, rješenja sa skalom ocjenjivanja, evaluacija (kriteriji uspješnosti, moguće poteškoće sa rješenjima, napomene za nastavnika), domaća zadaća i literatura,
+- **ilustraciju teme** — vektorski crtež (šema, dijagram, graf, geometrijska konstrukcija ili simbol) prilagođen nastavnoj jedinici, prikazan u HTML pregledu i u PDF-u; ako ga model ne vrati, aplikacija sama napravi konceptualnu mapu iz plana ploče,
 - **HTML pregled** odmah na stranici,
 - rezervnu opciju **Overleaf** ako online kompajler trenutno ne radi.
 
@@ -38,7 +39,7 @@ Aplikacija je rađena u vizualnom i funkcionalnom obliku projekta [mojapriprema]
 
 Podržana su trajanja od 1 do 4 časa (1 čas = 45 minuta). AI dobija tačan zadatak: zbir trajanja faza mora biti 45 × broj časova, radni listić ima tačno 9 pitanja sa ukupno 25 bodova, a odgovori su priloženi za nastavnika. Ako model vrati neispravan JSON, prekine odgovor ili napiše primjetno prekratku pripremu (npr. manje od 6 faza artikulacije ili 6 ključnih pojmova), aplikacija automatski ponavlja upit još jednom sa spiskom onoga što treba dopuniti. Ako je i drugi pokušaj kraći od željenog, zadržava se detaljniji od dva odgovora.
 
-Priprema je namjerno detaljna, u stilu projekta [mojapriprema](https://github.com/adiadnanadi/mojapriprema): od AI-ja se traži 8–10 obrazovnih, 5–6 odgojnih i 5–6 funkcionalnih ciljeva, 8–12 ključnih pojmova, 7–9 faza artikulacije (4–7 stavki nastavnika i 3–6 stavki učenika po fazi), plan ploče sa 6–9 cjelina i po 4–7 stavki, te evaluacija sa 5–7 kriterija, 4–6 poteškoća, 4–6 napomena i 2–4 izvora literature. Za to se od modela traži do 16.000 izlaznih tokena (modeli sa manjim limitom dobijaju manji broj; ako provajder odbije limit, server ga automatski snizi na 8.192 ili 4.096, a kod Groqovog limita tokena po minuti preračuna vrijednost koja stane u limit).
+Priprema je namjerno detaljna, u stilu projekta [mojapriprema](https://github.com/adiadnanadi/mojapriprema): od AI-ja se traži 8–10 obrazovnih, 5–6 odgojnih i 5–6 funkcionalnih ciljeva, 8–12 ključnih pojmova, 7–9 faza artikulacije (4–7 stavki nastavnika i 3–6 stavki učenika po fazi), plan ploče sa 6–9 cjelina i po 4–7 stavki, evaluacija sa 5–7 kriterija, 4–6 poteškoća, 4–6 napomena i 2–4 izvora literature, te **crtež (ilustracija teme)** sa 12–24 vektorska elementa na platnu 100×60. Crtež se zadaje kao strukturirani skup sigurnih primitiva (linije, strelice, putanje, krugovi, elipse, pravougaonici, poligoni i tekst), a aplikacija iz njega sama gradi SVG za pregled i TikZ za PDF — bez sirovog LaTeX/SVG koda iz AI odgovora. Ako crtež nedostaje ili nije ispravan, automatski se pravi konceptualna mapa iz cjelina plana ploče, pa svaka priprema uvijek sadrži ilustraciju. Za sve to se od modela traži do 16.000 izlaznih tokena (modeli sa manjim limitom dobijaju manji broj; ako provajder odbije limit, server ga automatski snizi na 8.192 ili 4.096, a kod Groqovog limita tokena po minuti preračuna vrijednost koja stane u limit).
 
 ## Privatnost i sigurnost ključa
 
@@ -103,8 +104,8 @@ priprema/
 │   └── post-commit     # automatski git push na GitHub nakon svakog commita na main
 ├── index.html          # stranica aplikacije (forma, provajderi, rezultat)
 ├── styles.css          # dizajn: tamna pozadina, papirna kartica, zlatno-plava paleta
-├── app.js              # logika: provajderi, ključevi, AI upiti, JSON → pregled, PDF
-├── latex.js            # Unicode → LaTeX i sastavljanje kompletnog .tex dokumenta
+├── app.js              # logika: provajderi, ključevi, AI upiti, JSON → pregled (SVG crtež), PDF
+├── latex.js            # Unicode → LaTeX, TikZ crtež i sastavljanje kompletnog .tex dokumenta
 ├── api/
 │   └── generate.js     # serverless proxy: sigurno prosljeđuje zahtjeve provajderima
 ├── vercel.json         # podešavanja Vercel funkcije i headera
@@ -125,7 +126,7 @@ priprema/
    
    Za Gemini 3/4 modele server automatski šalje najniži nivo razmišljanja (`thinkingLevel: "low"` ili `"minimal"` gdje model podržava), jer podrazumijevano „razmišljanje“ na nivou `high`/`medium` zna potrajati duže od minute i potrošiti limit izlaznih tokena. Za Gemini 2.5 Flash modele šalje `thinkingBudget: 0`. Za Groqove `gpt-oss` modele šalje `reasoning_effort: "low"`, jer inače veliki dio budžeta tokena ode na interno razmišljanje pa JSON ostane prekinut.
    Ako Groq odbije zahtjev zbog limita tokena po minuti (TPM, greške 413/429), server iz poruke preračuna koliko `max_tokens` staje u limit i odmah ponovi zahtjev sa tom manjom vrijednošću.
-3. Model vraća strogi JSON koji aplikacija validira i normalizuje, a zatim iz njega **sama** gradi LaTeX (bez LaTeX koda iz AI odgovora, da se izbjegnu greške pri kompajliranju). Dokument ima naslovnu stranu, osnovne podatke, ciljeve, ključne pojmove, artikulaciju sa dvokolonskim tabelama po fazi, plan ploče u dvije kolone sa ključnom porukom, radni listić sa prostorom za odgovore, rješenja sa skalom ocjenjivanja, evaluaciju, domaću zadaću, literaturu, bilješke nakon časa i potpis nastavnika — obično 9–12 stranica.
+3. Model vraća strogi JSON koji aplikacija validira i normalizuje, a zatim iz njega **sama** gradi LaTeX (bez LaTeX koda iz AI odgovora, da se izbjegnu greške pri kompajliranju). Dokument ima naslovnu stranu, osnovne podatke, ciljeve, ključne pojmove, **ilustraciju teme** (TikZ crtež sa naslovom i opisom), artikulaciju sa dvokolonskim tabelama po fazi, plan ploče u dvije kolone sa ključnom porukom, radni listić sa prostorom za odgovore, rješenja sa skalom ocjenjivanja, evaluaciju, domaću zadaću, literaturu, bilješke nakon časa i potpis nastavnika — obično 9–12 stranica.
 4. PDF se kompajlira preko `latex.ytotech.com` (`pdflatex`, pa `xelatex`/`lualatex` kao rezerva), a ako to ne uspije, preko `texlive.net`. Ako i to ne uspije, priprema ostaje dostupna kao HTML pregled i `.tex` fajl, uz dugme za Overleaf.
 5. Greške provajdera se prevode na razumljive poruke na bosanskom (npr. neispravan ključ, prekoračen limit/kvota, nedostupan model, isteklo vrijeme).
 
