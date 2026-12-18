@@ -465,7 +465,7 @@ PRAVILA (SVA MORAJU BITI ISPUNJENA — priprema mora biti bogata, iscrpna i duga
    - „ucenik“ je niz od 3–6 stavki (ukupno najmanje 50 riječi po fazi): konkretne aktivnosti učenika, zapažanja, zapisi u bilježnicu, odgovori i rješenja.
    - Koristi bogat, precizan stručni jezik; navodi konkretne brojeve, formule, primjere i korake postupka — bez opštih fraza.
 4. planPloce: 6–9 cjelina; svaka ima 4–7 kratkih stavki (ključni pojmovi, definicije, formule zapisane običnim tekstom i simbolima, koraci, poređenja). kljucnaPoruka: 1–2 rečenice koje sažimaju suštinu teme.
-5. crtez: OBAVEZNA tematska ilustracija prilagođena nastavnoj jedinici (npr. shema uređaja ili kola, geometrijska konstrukcija, koordinatni graf, presjek, dijagram toka, hemijska veza, biološki crtež, vremenska linija ili simbol teme) sa 12–24 elementa na platnu 100×60 (x: 0–100 lijevo→desno, y: 0–60 odozgo→dolje). Tipovi elemenata: „linija“ i „strelica“ (x1,y1,x2,y2; opciono isprekidana), „putanja“ (tacke: [[x,y],...]; opciono strelica, isprekidana), „krug“ (x,y,r), „elipsa“ (x,y,rx,ry), „pravougaonik“ (x,y,w,h; opciono zaobljen), „poligon“ (tacke: [[x,y],...]), „tekst“ (x,y,tekst,velicina 1–4,bold,poravnanje „lijevo“/„centar“/„desno“). Za oblike možeš dodati „boja“ (plava, svijetloplava, zelena, narandzasta, zlatna, crvena, tamna, siva, bijela), „ispuna“ (true/false) i „debljina“ (0.5–3). Kratki natpisi (2–6 riječi), bez preklapanja, sve unutar platna. Pazi na raspored: natpisi moraju stati unutar oblika i ne smiju prelaziti linije; veličina 2–3 za glavne natpise; popuni platno smisleno i koristi oznake koje pripadaju zadatoj temi. Nacrtaj pravi tematski crtež koji objašnjava suštinu — ne samo prazne kućice ili ukrasni okvir. „opis“ je jedna rečenica ispod crteža.
+5. crtez: OBAVEZNA tematska ilustracija prilagođena nastavnoj jedinici (npr. shema uređaja ili kola, geometrijska konstrukcija, koordinatni graf, presjek, dijagram toka, hemijska veza, biološki crtež, vremenska linija ili simbol teme) sa 12–24 elementa na platnu 100×60 (x: 0–100 lijevo→desno, y: 0–60 odozgo→dolje). Tipovi elemenata: „linija“ i „strelica“ (x1,y1,x2,y2; opciono isprekidana), „putanja“ (tacke: [[x,y],...]; opciono strelica, isprekidana), „krug“ (x,y,r), „elipsa“ (x,y,rx,ry), „pravougaonik“ (x,y,w,h; opciono zaobljen), „poligon“ (tacke: [[x,y],...]), „tekst“ (x,y,tekst,velicina 1–4,bold,poravnanje „lijevo“/„centar“/„desno“). Za oblike možeš dodati „boja“ (plava, svijetloplava, zelena, narandzasta, zlatna, crvena, tamna, siva, bijela), „ispuna“ (true/false) i „debljina“ (0.5–3). Kratki natpisi (2–6 riječi), bez preklapanja, sve unutar platna. Pazi na raspored: svi elementi moraju biti unutar platna sa marginom (x 2–98, y 2–58), natpisi moraju stati unutar oblika i ne smiju se preklapati ni prelaziti linije; veličina 2–3 za glavne natpise; popuni platno smisleno i koristi oznake koje pripadaju zadatoj temi. Provjeri tačnost crteža prije nego zapišeš koordinate. Nacrtaj pravi tematski crtež koji objašnjava suštinu — ne samo prazne kućice ili ukrasni okvir. „opis“ je jedna rečenica ispod crteža.
 6. pitanja: tačno 9 pitanja za radni listić; „bodovi“ su cijeli brojevi veći od 0; ZBIR bodova MORA biti tačno 25. „tip“ je jedan od: „dopuna“, „kratki odgovor“, „tabela“, „račun“, „obrazloženje“ (koristi različite tipove). „odgovor“ je potpuno i precizno rješenje (1–3 rečenice, sa postupkom gdje treba).
 7. domacaZadaca: 3–5 stavki; svaka opisuje konkretan zadatak (šta uraditi, iz čega, kako provjeriti) u 1–2 rečenice.
 8. evaluacija.kriteriji: 5–7 mjerljivih kriterija uspješnosti (npr. „Najmanje 80% učenika može...“). evaluacija.poteskoce: 4–6 parova problem/rješenje (konkretna poteškoća i konkretna nastavna strategija). evaluacija.napomene: 4–6 savjeta za nastavnika (diferencijacija, tempo, sredstva, sigurnost). evaluacija.literatura: 2–4 izvora (udžbenik, zbirka, relevantni online izvor) — bez izmišljenih citata.
@@ -847,12 +847,14 @@ function normalizeCrtez(raw, planPloce, form) {
       if (el.tip !== 'tekst') shapes++;
     }
   }
-  if (elementi.length >= 4 && shapes >= 2) {
+  const layoutIssues = elementi.length ? crtezLayoutIssues(elementi) : [];
+  if (elementi.length >= 4 && shapes >= 2 && !layoutIssues.length) {
     return { naslov: naslov || 'Ilustracija teme', opis, elementi, auto: false };
   }
   const fallback = buildFallbackCrtez(planPloce, form);
-  if (naslov) fallback.naslov = naslov;
-  if (opis) fallback.opis = opis;
+  fallback.razlog = elementi.length
+    ? (layoutIssues.join(', ') || 'crtež nema dovoljno elemenata')
+    : 'crtež nije vratio nijedan ispravan element';
   return fallback;
 }
 
@@ -861,6 +863,42 @@ const SKETCH_CSS_COLORS = {
   plava: '#004987', svijetloplava: '#2f8fd0', zelena: '#23883f', narandzasta: '#d97706',
   zlatna: '#c8921a', crvena: '#b03030', tamna: '#1f2933', siva: '#6b7280', bijela: '#ffffff'
 };
+const SKETCH_TEXT_SIZES = { 1: 1.9, 2: 2.6, 3: 3.3, 4: 4.0 };
+
+/* Gruba procjena rasporeda natpisa: izlaze li iz platna ili se preklapaju. */
+function crtezLayoutIssues(elementi) {
+  const issues = [];
+  const boxes = [];
+  for (const el of elementi) {
+    if (!el || el.tip !== 'tekst') continue;
+    const size = SKETCH_TEXT_SIZES[el.velicina] || SKETCH_TEXT_SIZES[2];
+    const w = Array.from(String(el.tekst || '')).length * size * 0.55;
+    const h = size * 1.25;
+    let x0 = el.x - w / 2;
+    if (el.poravnanje === 'lijevo') x0 = el.x;
+    else if (el.poravnanje === 'desno') x0 = el.x - w;
+    const box = { x0, x1: x0 + w, y0: el.y - h / 2, y1: el.y + h / 2 };
+    if (box.x0 < 0.5 || box.x1 > 99.5 || box.y0 < 0.5 || box.y1 > 59.5) {
+      issues.push('natpisi izlaze iz platna');
+    }
+    boxes.push(box);
+  }
+  let overlap = false;
+  for (let i = 0; i < boxes.length && !overlap; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i];
+      const b = boxes[j];
+      const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+      const oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+      if (ox > 1 && oy > 0.6) {
+        issues.push('natpisi se preklapaju');
+        overlap = true;
+        break;
+      }
+    }
+  }
+  return Array.from(new Set(issues));
+}
 
 function sketchCssColor(name) {
   return SKETCH_CSS_COLORS[name] || SKETCH_CSS_COLORS.plava;
@@ -938,7 +976,7 @@ function renderCrtezSvg(crtez) {
         break;
       }
       case 'tekst': {
-        const size = ({ 1: 1.9, 2: 2.6, 3: 3.3, 4: 4.0 })[el.velicina] || 2.6;
+        const size = SKETCH_TEXT_SIZES[el.velicina] || SKETCH_TEXT_SIZES[2];
         const anchor = el.poravnanje === 'lijevo' ? 'start' : el.poravnanje === 'desno' ? 'end' : 'middle';
         parts.push('<text x="' + el.x + '" y="' + el.y + '" text-anchor="' + anchor +
           '" dominant-baseline="central" font-family="Lora, Georgia, serif" font-size="' + size +
@@ -1114,7 +1152,9 @@ function prepDetailIssues(prep) {
   need('moguće poteškoće', (ev.poteskoce || []).length, 3);
   need('napomene za nastavnika', (ev.napomene || []).length, 3);
   need('literatura', (ev.literatura || []).length, 2);
-  if (!prep.crtez || prep.crtez.auto || prep.crtez.elementi.length < 8) issues.push('tematska ilustracija (crtež)');
+  if (!prep.crtez || prep.crtez.auto || prep.crtez.elementi.length < 8) {
+    issues.push('tematska ilustracija (crtež)' + (prep.crtez && prep.crtez.razlog ? ' — ' + prep.crtez.razlog : ''));
+  }
   return issues;
 }
 
