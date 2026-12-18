@@ -1,0 +1,25 @@
+#!/bin/sh
+# Automatski push na GitHub nakon svakog commita na grani "main".
+# Vercel je povezan sa GitHub repozitorijem i sam objavljuje novu verziju
+# čim commit stigne na origin/main.
+#
+# Uključivanje (jednom, nakon kloniranja repozitorija):
+#   git config core.hooksPath .githooks
+
+branch="$(git symbolic-ref --quiet --short HEAD 2>/dev/null)" || exit 0
+[ "$branch" = "main" ] || exit 0
+
+if ! git remote get-url origin >/dev/null 2>&1; then
+  exit 0
+fi
+
+log_file="$(git rev-parse --git-dir)/auto-push.log"
+if git push origin main --quiet 2>>"$log_file"; then
+  echo "↑ Automatski push na GitHub (main) — Vercel upravo objavljuje novu verziju."
+else
+  echo "⚠ Automatski push nije uspio. Commit je sačuvan lokalno." >&2
+  echo "  Detalji: $log_file" >&2
+  echo "  Pokušaj ručno: git push origin main" >&2
+  echo "  (Ako si mijenjao već objavljeni commit: git push --force-with-lease origin main)" >&2
+fi
+exit 0

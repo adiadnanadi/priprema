@@ -69,9 +69,20 @@ cp .env.example .env.local
 
 Ako nemaš nijedan serverski ključ, jednostavno unesi svoj ključ u aplikaciji — sve radi i tako.
 
-## Objava na Vercelu
+## Automatsko objavljivanje (GitHub → Vercel)
 
-Projekat je već povezan sa GitHub repozitorijem, a Vercel ga može preuzeti direktno:
+Projekat je povezan sa GitHub repozitorijem preko Vercel GitHub integracije, pa važi:
+
+- **Svaki push na granu `main` automatski se objavljuje** na https://priprema.vercel.app — uključujući izmjene napravljene direktno kroz GitHub web editor.
+- U repozitoriju je hook [`.githooks/post-commit`](.githooks/post-commit) (uključen komandom `git config core.hooksPath .githooks`), pa se **svaki lokalni `git commit` na grani `main` sam pusha na GitHub**, a Vercel zatim za nekoliko desetina sekundi objavi novu verziju.
+- Ako automatski push ne uspije (npr. nema interneta), commit ostaje sačuvan lokalno, ispiše se upozorenje, a detalji se upisuju u `.git/auto-push.log`. Ponovni push možeš uraditi ručno sa `git push origin main`.
+- Nakon novog kloniranja repozitorija, hook uključi sa:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Ručna objava (ako ikad zatreba) i dalje radi:
 
 ```bash
 npx vercel --prod
@@ -79,14 +90,14 @@ npx vercel --prod
 
 - Ime projekta je **`priprema`**, pa je produkcijska adresa `https://priprema.vercel.app`.
 - U **Project → Settings → Environment Variables** možeš (opciono) dodati `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `MISTRAL_API_KEY` i/ili `CEREBRAS_API_KEY`.
-- `vercel.json` produžava maksimalno trajanje funkcije `api/generate.js` na 60 sekundi (podrazumijevano je kraće, što zna biti premalo za sporije modele) i isključuje keširanje API odgovora.
-
-Svaki `git push` na `main` granu nakon toga automatski objavljuje novu verziju ako je GitHub integracija uključena u Vercel projektu.
+- `vercel.json` produžava maksimalno trajanje funkcije `api/generate.js` na 60 sekundi i isključuje keširanje API odgovora.
 
 ## Struktura projekta
 
 ```
 priprema/
+├── .githooks/
+│   └── post-commit     # automatski git push na GitHub nakon svakog commita na main
 ├── index.html          # stranica aplikacije (forma, provajderi, rezultat)
 ├── styles.css          # dizajn: tamna pozadina, papirna kartica, zlatno-plava paleta
 ├── app.js              # logika: provajderi, ključevi, AI upiti, JSON → pregled, PDF
