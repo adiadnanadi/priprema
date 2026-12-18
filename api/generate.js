@@ -11,7 +11,11 @@
  * (GEMINI_API_KEY, GROQ_API_KEY, ...). Ključevi se nikad ne loguju niti čuvaju.
  */
 
-const REQUEST_TIMEOUT_MS = 55000;
+/*
+ * Vercel funkcija ima maxDuration 300 s (Fluid Compute), pa ostavljamo ~15 s
+ * rezerve da aplikacija na vrijeme dobije urednu JSON grešku umjesto prekida.
+ */
+const REQUEST_TIMEOUT_MS = 285000;
 const DEFAULT_MAX_TOKENS = 6400;
 const MAX_TOKENS_LIMIT = 16000;
 
@@ -206,6 +210,22 @@ async function callOpenAiCompatible(url, opts, extraHeaders = {}) {
   };
 }
 
+/*
+ * Gemini 3/4 modeli podrazumijevano "razmišljaju" (high/medium), što zna biti
+ * sporije od minute i troši maxOutputTokens. Za strukturirani JSON je dovoljan
+ * najniži nivo, pa generisanje bude višestruko brže. Stariji modeli ne podržavaju
+ * thinkingLevel (npr. 2.5 Flash koristi thinkingBudget), pa ih ne diramo.
+ */
+function geminiThinkingConfig(model) {
+  const m = String(model || '').toLowerCase();
+  if (/^gemini-(3|4)([.-]|$)/.test(m)) {
+    const supportsMinimal = /^gemini-(3\.6-flash|3\.5-flash-lite|3\.1-flash-lite|3-flash)/.test(m);
+    return { thinkingLevel: supportsMinimal ? 'minimal' : 'low' };
+  }
+  if (/^gemini-2\.5-flash/.test(m)) return { thinkingBudget: 0 };
+  return null;
+}
+
 async function callGemini(opts) {
   const { key, model, system, prompt, maxTokens, temperature, json } = opts;
   const cleanModel = String(model).replace(/^models\//, '');
@@ -216,6 +236,8 @@ async function callGemini(opts) {
     maxOutputTokens: maxTokens,
   };
   if (json) generationConfig.responseMimeType = 'application/json';
+  const thinkingConfig = geminiThinkingConfig(cleanModel);
+  if (thinkingConfig) generationConfig.thinkingConfig = thinkingConfig;
 
   const payload = {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],

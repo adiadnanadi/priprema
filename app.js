@@ -740,16 +740,29 @@ async function requestPreparedPrep(form, providerId, key, model) {
     if (attempt > 1) setLoadingPct(40, 'Odgovor nije bio ispravan JSON — ponavljam upit...');
     else setLoadingPct(18, 'Slanje upita modelu ' + model + '...');
 
-    const data = await callAI({
-      provider: providerId,
-      apiKey: key || undefined,
-      model,
-      system: buildSystemPrompt(totalMinutes),
-      prompt: buildUserPrompt(form, totalMinutes, attempt, lastErr ? lastErr.message : ''),
-      maxTokens: 8192,
-      temperature: 0.2,
-      json: true
-    });
+    const slowHint = setTimeout(() => {
+      try {
+        if ($('loadingOverlay').classList.contains('active')) {
+          setLoadingPct(35, 'Model još generiše odgovor... sporiji besplatni modeli mogu potrajati i do nekoliko minuta.');
+        }
+      } catch (_) {}
+    }, 30000);
+
+    let data;
+    try {
+      data = await callAI({
+        provider: providerId,
+        apiKey: key || undefined,
+        model,
+        system: buildSystemPrompt(totalMinutes),
+        prompt: buildUserPrompt(form, totalMinutes, attempt, lastErr ? lastErr.message : ''),
+        maxTokens: 8192,
+        temperature: 0.2,
+        json: true
+      });
+    } finally {
+      clearTimeout(slowHint);
+    }
 
     try {
       if (typeof data.content !== 'string' || !data.content.trim()) {
@@ -759,7 +772,7 @@ async function requestPreparedPrep(form, providerId, key, model) {
         try {
           return normalizePrep(extractJson(data.content), form);
         } catch (_) {
-          throw new Error('AI je skratio odgovor zbog ograničenja dužine. Pokušaj ponovo ili izaberi model sa većim izlaznim limitom (npr. gemini-2.5-flash).');
+          throw new Error('AI je skratio odgovor zbog ograničenja dužine. Pokušaj ponovo ili izaberi drugi model (npr. gemini-4-hydrogen).');
         }
       }
       return normalizePrep(extractJson(data.content), form);

@@ -90,7 +90,7 @@ npx vercel --prod
 
 - Ime projekta je **`priprema`**, pa je produkcijska adresa `https://priprema.vercel.app`.
 - U **Project → Settings → Environment Variables** možeš (opciono) dodati `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `MISTRAL_API_KEY` i/ili `CEREBRAS_API_KEY`.
-- `vercel.json` produžava maksimalno trajanje funkcije `api/generate.js` na 60 sekundi i isključuje keširanje API odgovora.
+- `vercel.json` produžava maksimalno trajanje funkcije `api/generate.js` na **300 sekundi** (5 minuta, uz Fluid Compute koji je uključen na projektu), a aplikacija čeka do 285 sekundi prije nego što javi grešku o isteku vremena. Takođe isključuje keširanje API odgovora.
 
 ## Struktura projekta
 
@@ -119,6 +119,8 @@ priprema/
    - OpenRouter: `https://openrouter.ai/api/v1/chat/completions`
    - Mistral: `https://api.mistral.ai/v1/chat/completions`
    - Cerebras: `https://api.cerebras.ai/v1/chat/completions`
+   
+   Za Gemini 3/4 modele server automatski šalje najniži nivo razmišljanja (`thinkingLevel: "low"` ili `"minimal"` gdje model podržava), jer podrazumijevano „razmišljanje“ na nivou `high`/`medium` zna potrajati duže od minute i potrošiti limit izlaznih tokena. Za Gemini 2.5 Flash modele šalje `thinkingBudget: 0`.
 3. Model vraća strogi JSON koji aplikacija validira i normalizuje, a zatim iz njega **sama** gradi LaTeX (bez LaTeX koda iz AI odgovora, da se izbjegnu greške pri kompajliranju).
 4. PDF se kompajlira preko `latex.ytotech.com` (`pdflatex`, pa `xelatex`/`lualatex` kao rezerva), a ako to ne uspije, preko `texlive.net`. Ako i to ne uspije, priprema ostaje dostupna kao HTML pregled i `.tex` fajl, uz dugme za Overleaf.
 5. Greške provajdera se prevode na razumljive poruke na bosanskom (npr. neispravan ključ, prekoračen limit/kvota, nedostupan model, isteklo vrijeme).
@@ -156,6 +158,7 @@ Za osvježavanje liste modela:
 
 - Besplatni planovi imaju stroge limite (broj zahtjeva po minuti/danu). Ako dobiješ poruku o limitu ili kvoti, sačekaj malo ili pređi na drugi provajder/model.
 - Kvalitet i brzina zavise od modela. Ako je odgovor prekinut ili nije validan JSON, pokušaj ponovo ili izaberi drugi model.
+- Generisanje kod sporijih besplatnih modela može potrajati i po nekoliko minuta; aplikacija čeka do **285 sekundi** (funkcija na Vercelu ima limit 300 s). Ako i tada istekne vrijeme, probaj ponovo ili izaberi brži model (npr. `gemini-3.5-flash-lite` umjesto `gemini-4-hydrogen`).
 - Provajderi povremeno ukinu ili preimenuju modele. Lista u padajućem meniju je samo predlog — mjerodavna je lista koju učitaš dugmetom **„↻ Osvježi listu“**.
 - Generisani sadržaj uvijek pregledaj prije upotrebe u nastavi; AI može pogriješiti u stručnim detaljima.
 - Slobodno mijenjaj podrazumijevane vrijednosti (škola, nastavnik, broj učenika) u `index.html` ili ih jednostavno prepiši u formi.
