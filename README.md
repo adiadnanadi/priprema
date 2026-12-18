@@ -6,6 +6,7 @@ Web aplikacija u kojoj nastavnik unese podatke o nastavnom času, izabere **besp
 
 - pripremu u čistom **LaTeX-u** (`.tex` za preuzimanje),
 - **PDF** koji se automatski kompajlira (A4, naslovna strana, tabele, plan ploče, radni listić),
+- **detaljnu pripremu od 9 i više stranica** — artikulacija časa sa iscrpnim aktivnostima nastavnika i učenika, ključni pojmovi, plan ploče u više cjelina sa ključnom porukom, radni listić sa prostorom za odgovore, rješenja sa skalom ocjenjivanja, evaluacija (kriteriji uspješnosti, moguće poteškoće sa rješenjima, napomene za nastavnika), domaća zadaća i literatura,
 - **HTML pregled** odmah na stranici,
 - rezervnu opciju **Overleaf** ako online kompajler trenutno ne radi.
 
@@ -35,7 +36,9 @@ Aplikacija je rađena u vizualnom i funkcionalnom obliku projekta [mojapriprema]
 6. Klikni **✦ Generiši i Kompajliraj Pripremu** — sačeka se nekoliko desetina sekundi.
 7. Preuzmi PDF i/ili `.tex`, ili pregledaj pripremu na stranici.
 
-Podržana su trajanja od 1 do 4 časa (1 čas = 45 minuta). AI dobija tačan zadatak: zbir trajanja faza mora biti 45 × broj časova, radni listić ima tačno 9 pitanja sa ukupno 25 bodova, a odgovori su priloženi za nastavnika. Ako model vrati neispravan JSON, aplikacija automatski ponavlja upit još jednom.
+Podržana su trajanja od 1 do 4 časa (1 čas = 45 minuta). AI dobija tačan zadatak: zbir trajanja faza mora biti 45 × broj časova, radni listić ima tačno 9 pitanja sa ukupno 25 bodova, a odgovori su priloženi za nastavnika. Ako model vrati neispravan JSON, prekine odgovor ili napiše primjetno prekratku pripremu (npr. manje od 6 faza artikulacije ili 6 ključnih pojmova), aplikacija automatski ponavlja upit još jednom sa spiskom onoga što treba dopuniti. Ako je i drugi pokušaj kraći od željenog, zadržava se detaljniji od dva odgovora.
+
+Priprema je namjerno detaljna, u stilu projekta [mojapriprema](https://github.com/adiadnanadi/mojapriprema): od AI-ja se traži 8–10 obrazovnih, 5–6 odgojnih i 5–6 funkcionalnih ciljeva, 8–12 ključnih pojmova, 7–9 faza artikulacije (4–7 stavki nastavnika i 3–6 stavki učenika po fazi), plan ploče sa 6–9 cjelina i po 4–7 stavki, te evaluacija sa 5–7 kriterija, 4–6 poteškoća, 4–6 napomena i 2–4 izvora literature. Za to se od modela traži do 16.000 izlaznih tokena (modeli sa manjim limitom dobijaju manji broj; ako provajder odbije limit, server ga automatski snizi na 8.192 ili 4.096, a kod Groqovog limita tokena po minuti preračuna vrijednost koja stane u limit).
 
 ## Privatnost i sigurnost ključa
 
@@ -120,8 +123,9 @@ priprema/
    - Mistral: `https://api.mistral.ai/v1/chat/completions`
    - Cerebras: `https://api.cerebras.ai/v1/chat/completions`
    
-   Za Gemini 3/4 modele server automatski šalje najniži nivo razmišljanja (`thinkingLevel: "low"` ili `"minimal"` gdje model podržava), jer podrazumijevano „razmišljanje“ na nivou `high`/`medium` zna potrajati duže od minute i potrošiti limit izlaznih tokena. Za Gemini 2.5 Flash modele šalje `thinkingBudget: 0`.
-3. Model vraća strogi JSON koji aplikacija validira i normalizuje, a zatim iz njega **sama** gradi LaTeX (bez LaTeX koda iz AI odgovora, da se izbjegnu greške pri kompajliranju).
+   Za Gemini 3/4 modele server automatski šalje najniži nivo razmišljanja (`thinkingLevel: "low"` ili `"minimal"` gdje model podržava), jer podrazumijevano „razmišljanje“ na nivou `high`/`medium` zna potrajati duže od minute i potrošiti limit izlaznih tokena. Za Gemini 2.5 Flash modele šalje `thinkingBudget: 0`. Za Groqove `gpt-oss` modele šalje `reasoning_effort: "low"`, jer inače veliki dio budžeta tokena ode na interno razmišljanje pa JSON ostane prekinut.
+   Ako Groq odbije zahtjev zbog limita tokena po minuti (TPM, greške 413/429), server iz poruke preračuna koliko `max_tokens` staje u limit i odmah ponovi zahtjev sa tom manjom vrijednošću.
+3. Model vraća strogi JSON koji aplikacija validira i normalizuje, a zatim iz njega **sama** gradi LaTeX (bez LaTeX koda iz AI odgovora, da se izbjegnu greške pri kompajliranju). Dokument ima naslovnu stranu, osnovne podatke, ciljeve, ključne pojmove, artikulaciju sa dvokolonskim tabelama po fazi, plan ploče u dvije kolone sa ključnom porukom, radni listić sa prostorom za odgovore, rješenja sa skalom ocjenjivanja, evaluaciju, domaću zadaću, literaturu, bilješke nakon časa i potpis nastavnika — obično 9–12 stranica.
 4. PDF se kompajlira preko `latex.ytotech.com` (`pdflatex`, pa `xelatex`/`lualatex` kao rezerva), a ako to ne uspije, preko `texlive.net`. Ako i to ne uspije, priprema ostaje dostupna kao HTML pregled i `.tex` fajl, uz dugme za Overleaf.
 5. Greške provajdera se prevode na razumljive poruke na bosanskom (npr. neispravan ključ, prekoračen limit/kvota, nedostupan model, isteklo vrijeme).
 
@@ -142,7 +146,7 @@ priprema/
   "model": "openai/gpt-oss-120b",
   "system": "opciono sistemsko uputstvo",
   "prompt": "tekst upita",
-  "maxTokens": 8192,
+  "maxTokens": 16000,
   "temperature": 0.2,
   "json": true
 }
@@ -159,6 +163,7 @@ Za osvježavanje liste modela:
 - Besplatni planovi imaju stroge limite (broj zahtjeva po minuti/danu). Ako dobiješ poruku o limitu ili kvoti, sačekaj malo ili pređi na drugi provajder/model.
 - Kvalitet i brzina zavise od modela. Ako je odgovor prekinut ili nije validan JSON, pokušaj ponovo ili izaberi drugi model.
 - Ako provajder vrati grešku **503** („high demand“ — model je trenutno preopterećen), server automatski pokuša još **2 puta** (nakon ~1 i ~3 sekunde). Ako i tada ne uspije, sačekaj minutu ili izaberi drugi model (npr. `gemini-3.5-flash-lite` umjesto `gemini-4-hydrogen`) ili drugi provajder.
+- Ako se pojavi poruka o **TPM limitu** (tokena po minuti), sačekaj oko minutu pa pokušaj ponovo ili izaberi drugi model/provajder. Kod Groqa server prvo sam pokuša smanjiti `max_tokens` da stane u limit; ako ni to ne pomaže, limit je trenutno potrošen pa pomaže samo pauza ili drugi model.
 - Generisanje kod sporijih besplatnih modela može potrajati i po nekoliko minuta; aplikacija čeka do **285 sekundi** (funkcija na Vercelu ima limit 300 s). Ako i tada istekne vrijeme, probaj ponovo ili izaberi brži model (npr. `gemini-3.5-flash-lite` umjesto `gemini-4-hydrogen`).
 - Provajderi povremeno ukinu ili preimenuju modele. Lista u padajućem meniju je samo predlog — mjerodavna je lista koju učitaš dugmetom **„↻ Osvježi listu“**.
 - Generisani sadržaj uvijek pregledaj prije upotrebe u nastavi; AI može pogriješiti u stručnim detaljima.

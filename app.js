@@ -414,9 +414,9 @@ async function refreshModels(providerId = currentProvider, key = val('apiKey'), 
    ========================================================================== */
 
 function buildSystemPrompt(totalMinutes) {
-  return `Ti si iskusan nastavnik i stručnjak za didaktiku. Za zadati nastavni čas kreiraš kompletnu pisanu pripremu u JSON formatu.
+  return `Ti si iskusan nastavnik i stručnjak za didaktiku. Za zadati nastavni čas kreiraš kompletnu, iscrpnu i vrlo detaljnu pisanu pripremu u JSON formatu — po bogatstvu detalja i obimu kao profesionalna priprema od 9 do 12 stranica.
 
-VAŽNO: Vrati ISKLJUČIVO jedan validan JSON objekat — bez markdowna, bez trostrukih obrnutih apostrofa, bez teksta prije ili poslije JSON-a. Sav tekst piši na bosanskom jeziku (ijekavica). Koristi običan tekst i Unicode simbole (npr. α, Ω, ·, →, ²); NE koristi LaTeX komande, markdown zvjezdice, obrnute apostrofe ni znak $.
+VAŽNO: Vrati ISKLJUČIVO jedan validan JSON objekat — bez markdowna, bez markdown ograda, bez teksta prije ili poslije JSON-a. Sav tekst piši na bosanskom jeziku (ijekavica). Koristi običan tekst i Unicode simbole (npr. α, Ω, ·, →, ², ³, √); NE koristi LaTeX komande, markdown zvjezdice, obrnute apostrofe ni znak $.
 
 JSON mora imati TAČNO ovu strukturu (ključevi istim imenom):
 {
@@ -425,34 +425,47 @@ JSON mora imati TAČNO ovu strukturu (ključevi istim imenom):
     "odgojni": ["..."],
     "funkcionalni": ["..."]
   },
+  "kljucniPojmovi": [ { "pojam": "...", "objasnjenje": "..." } ],
   "metode": ["..."],
   "obliciRada": ["..."],
   "sredstva": ["..."],
   "korelacija": ["..."],
   "artikulacija": [
-    { "faza": "Uvodni dio", "trajanje": 5, "nastavnik": "...", "ucenik": "..." }
+    { "faza": "...", "trajanje": 5, "nastavnik": ["..."], "ucenik": ["..."] }
   ],
   "planPloce": {
     "naslov": "...",
-    "cjeline": [ { "podnaslov": "...", "stavke": ["..."] } ]
+    "cjeline": [ { "podnaslov": "...", "stavke": ["..."] } ],
+    "kljucnaPoruka": "..."
   },
-  "pitanja": [ { "pitanje": "...", "bodovi": 3, "odgovor": "..." } ],
+  "pitanja": [ { "pitanje": "...", "bodovi": 3, "odgovor": "...", "tip": "kratki odgovor" } ],
   "domacaZadaca": ["..."],
-  "napomene": "..."
+  "evaluacija": {
+    "kriteriji": ["..."],
+    "poteskoce": [ { "problem": "...", "rjesenje": "..." } ],
+    "napomene": ["..."],
+    "literatura": ["..."]
+  }
 }
 
-PRAVILA:
-1. ciljevi.obrazovni: 7–9 ishoda učenja; svaki počinje glagolom u infinitivu (npr. „Definisati...“, „Objasniti...“). ciljevi.odgojni: 4–6 stavki. ciljevi.funkcionalni: 4–6 stavki.
-2. artikulacija: 6–10 faza koje pokrivaju cijeli čas. „trajanje“ je cijeli broj minuta, a ZBIR svih trajanja MORA biti tačno ${totalMinutes}. U „nastavnik“ upiši konkretne aktivnosti, pitanja i primjere; u „ucenik“ konkretne aktivnosti i očekivane odgovore. Ako je čas duži od 45 minuta, jasno označi koji je čas (npr. „1. čas — Uvodni dio“).
-3. planPloce: 3–6 cjelina, svaka sa 3–6 kratkih stavki (ključni pojmovi, definicije, formule zapisane običnim tekstom i simbolima).
-4. pitanja: tačno 9 pitanja za radni listić; „bodovi“ su cijeli brojevi veći od 0; ZBIR bodova MORA biti tačno 25; „odgovor“ je kratko i precizno rješenje.
-5. domacaZadaca: 2–4 stavke. napomene: 1–3 rečenice (korelacija, diferenciranje nastave, literatura).
-6. Sadržaj mora biti stručno tačan, konkretan i prilagođen razredu, tipu časa i broju učenika. Bez izmišljenih citata i bez opštih fraza.`;
+PRAVILA (SVA MORAJU BITI ISPUNJENA — priprema mora biti bogata, iscrpna i dugačka, nikako kratka ili sažeta):
+1. ciljevi.obrazovni: 8–10 ishoda učenja; svaki počinje glagolom u infinitivu (npr. „Definisati...“, „Objasniti...“) i ima 10–18 riječi. ciljevi.odgojni: 5–6 stavki. ciljevi.funkcionalni: 5–6 stavki. Svaka stavka mora biti specifična za temu.
+2. kljucniPojmovi: 8–12 pojmova; svaki sa jasnim objašnjenjem od 12–25 riječi (definicija + uloga/značaj pojma).
+3. artikulacija: 7–9 faza koje pokrivaju cijeli čas (uvodna motivacija, najava cilja, više faza obrade, vježbanje/provjera, završni dio). „trajanje“ je cijeli broj minuta, a ZBIR svih trajanja MORA biti tačno ${totalMinutes}. Ako je čas duži od 45 minuta, jasno označi koji je čas (npr. „1. čas — Uvodni dio“).
+   - „nastavnik“ je niz od 4–7 detaljnih stavki (svaka 1–2 rečenice, ukupno najmanje 90 riječi po fazi): konkretne aktivnosti, objašnjenja, primjeri, pitanja u navodnicima „...“, upute i očekivani odgovori.
+   - „ucenik“ je niz od 3–6 stavki (ukupno najmanje 50 riječi po fazi): konkretne aktivnosti učenika, zapažanja, zapisi u bilježnicu, odgovori i rješenja.
+   - Koristi bogat, precizan stručni jezik; navodi konkretne brojeve, formule, primjere i korake postupka — bez opštih fraza.
+4. planPloce: 6–9 cjelina; svaka ima 4–7 kratkih stavki (ključni pojmovi, definicije, formule zapisane običnim tekstom i simbolima, koraci, poređenja). kljucnaPoruka: 1–2 rečenice koje sažimaju suštinu teme.
+5. pitanja: tačno 9 pitanja za radni listić; „bodovi“ su cijeli brojevi veći od 0; ZBIR bodova MORA biti tačno 25. „tip“ je jedan od: „dopuna“, „kratki odgovor“, „tabela“, „račun“, „obrazloženje“ (koristi različite tipove). „odgovor“ je potpuno i precizno rješenje (1–3 rečenice, sa postupkom gdje treba).
+6. domacaZadaca: 3–5 stavki; svaka opisuje konkretan zadatak (šta uraditi, iz čega, kako provjeriti) u 1–2 rečenice.
+7. evaluacija.kriteriji: 5–7 mjerljivih kriterija uspješnosti (npr. „Najmanje 80% učenika može...“). evaluacija.poteskoce: 4–6 parova problem/rješenje (konkretna poteškoća i konkretna nastavna strategija). evaluacija.napomene: 4–6 savjeta za nastavnika (diferencijacija, tempo, sredstva, sigurnost). evaluacija.literatura: 2–4 izvora (udžbenik, zbirka, relevantni online izvor) — bez izmišljenih citata.
+8. Sadržaj mora biti stručno tačan, konkretan, prilagođen razredu, tipu časa i broju učenika. Uvaži napomene korisnika ako su date.
+9. NE skraćuj i ne sažimaj: svaki niz mora imati najmanje onoliko stavki koliko je propisano, a svaka stavka mora biti razvijena i informativna. Cilj je iscrpna priprema od 9 do 12 stranica.`;
 }
 
 function buildUserPrompt(form, totalMinutes, attempt, lastError) {
   const lines = [
-    'Napravi kompletnu pripremu za nastavni čas na osnovu sljedećih podataka:',
+    'Napravi kompletnu, iscrpnu i vrlo detaljnu pripremu za nastavni čas na osnovu sljedećih podataka:',
     '- Škola: ' + (form.skola || '(nije navedeno)'),
     '- Nastavnik: ' + (form.nastavnik || '(nije navedeno)'),
     '- Predmet: ' + form.predmet,
@@ -464,7 +477,14 @@ function buildUserPrompt(form, totalMinutes, attempt, lastError) {
   ];
   if (form.napomene) lines.push('- Napomene / korelacija / resursi: ' + form.napomene);
   lines.push('');
-  lines.push('Podsjetnik: zbir trajanja faza = ' + totalMinutes + ' min, tačno 9 pitanja, zbir bodova = 25. Vrati samo validan JSON.');
+  lines.push('Obavezni minimumi (poštuj sve):');
+  lines.push('- ciljevi.obrazovni 8–10 stavki, odgojni 5–6, funkcionalni 5–6; kljucniPojmovi 8–12 pojmova sa objašnjenjima.');
+  lines.push('- artikulacija: 7–9 faza; zbir trajanja = ' + totalMinutes + ' min; nastavnik 4–7 stavki (najmanje 90 riječi), učenik 3–6 stavki (najmanje 50 riječi) po fazi.');
+  lines.push('- planPloce: 6–9 cjelina sa po 4–7 stavki + kljucnaPoruka.');
+  lines.push('- pitanja: tačno 9 pitanja, zbir bodova = 25, različiti tipovi, potpuni odgovori; domacaZadaca 3–5 stavki.');
+  lines.push('- evaluacija: kriteriji 5–7, poteskoce 4–6, napomene 4–6, literatura 2–4.');
+  lines.push('');
+  lines.push('Vrati isključivo validan JSON objekat po zadatoj strukturi, bez teksta prije ili poslije JSON-a.');
   if (attempt > 1) {
     lines.push('');
     lines.push('VAŽNO: Prethodni odgovor nije bio prihvaćen (' + (lastError || 'nevalidan JSON') + '). Sada vrati ISKLJUČIVO kompletan validan JSON objekat po zadatoj strukturi, bez ikakvog teksta prije ili poslije.');
@@ -545,6 +565,20 @@ function asInt(v) {
   return m ? Math.round(parseFloat(m[0])) : 0;
 }
 
+function asItems(v) {
+  if (Array.isArray(v)) {
+    return v
+      .flatMap((x) => asItems(x))
+      .filter(Boolean);
+  }
+  const s = asString(v);
+  if (!s) return [];
+  return s
+    .split(/\r?\n+/)
+    .map((line) => line.replace(/^\s*(?:[-–—*•·]|\d+[.)])\s+/, '').trim())
+    .filter(Boolean);
+}
+
 function normalizePrep(data, form) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new Error('Struktura pripreme nije ispravna.');
@@ -552,22 +586,39 @@ function normalizePrep(data, form) {
 
   const c = data.ciljevi && typeof data.ciljevi === 'object' ? data.ciljevi : {};
   const ciljevi = {
-    obrazovni: asStringArray(c.obrazovni),
-    odgojni: asStringArray(c.odgojni),
-    funkcionalni: asStringArray(c.funkcionalni)
+    obrazovni: asItems(c.obrazovni),
+    odgojni: asItems(c.odgojni),
+    funkcionalni: asItems(c.funkcionalni)
   };
   if (!ciljevi.obrazovni.length) throw new Error('Nedostaju obrazovni ciljevi.');
   if (!ciljevi.odgojni.length) ciljevi.odgojni = ['Razvijati pozitivan odnos prema predmetu i učenju.'];
   if (!ciljevi.funkcionalni.length) ciljevi.funkcionalni = ['Primijeniti stečena znanja u novim situacijama.'];
+
+  const kljucniPojmovi = (Array.isArray(data.kljucniPojmovi) ? data.kljucniPojmovi : [])
+    .map((item) => {
+      if (!item) return null;
+      if (typeof item === 'string') {
+        const s = asString(item);
+        const m = s.match(/^([^:–—-]{2,60})\s*[:–—-]\s*(.+)$/);
+        if (!m) return null;
+        return { pojam: m[1].trim(), objasnjenje: m[2].trim() };
+      }
+      if (typeof item !== 'object') return null;
+      const pojam = asString(item.pojam || item.naziv || item.termin);
+      const objasnjenje = asString(item.objasnjenje || item.opis || item.definicija);
+      if (!pojam && !objasnjenje) return null;
+      return { pojam: pojam || 'Pojam', objasnjenje };
+    })
+    .filter(Boolean);
 
   const artikulacija = (Array.isArray(data.artikulacija) ? data.artikulacija : [])
     .map((item) => {
       if (!item || typeof item !== 'object') return null;
       const faza = asString(item.faza);
       const trajanje = asInt(item.trajanje);
-      const nastavnik = asString(item.nastavnik);
-      const ucenik = asString(item.ucenik);
-      if ((!nastavnik && !ucenik) || trajanje <= 0) return null;
+      const nastavnik = asItems(item.nastavnik);
+      const ucenik = asItems(item.ucenik);
+      if ((!nastavnik.length && !ucenik.length) || trajanje <= 0) return null;
       return { faza: faza || 'Faza', trajanje, nastavnik, ucenik };
     })
     .filter(Boolean);
@@ -581,13 +632,17 @@ function normalizePrep(data, form) {
     .map((item) => {
       if (!item || typeof item !== 'object') return null;
       const podnaslov = asString(item.podnaslov || item.naslov);
-      const stavke = asStringArray(item.stavke);
+      const stavke = asItems(item.stavke);
       if (!podnaslov && !stavke.length) return null;
       return { podnaslov: podnaslov || 'Cjelina', stavke };
     })
     .filter(Boolean);
   if (!cjeline.length) throw new Error('Nedostaje plan ploče.');
-  const planPloce = { naslov: asString(pp.naslov) || form.tema, cjeline };
+  const planPloce = {
+    naslov: asString(pp.naslov) || form.tema,
+    cjeline,
+    kljucnaPoruka: asString(pp.kljucnaPoruka || pp.poruka || pp.zakljucak || '')
+  };
 
   const pitanja = (Array.isArray(data.pitanja) ? data.pitanja : [])
     .map((item) => {
@@ -595,26 +650,93 @@ function normalizePrep(data, form) {
       const pitanje = asString(item.pitanje);
       if (!pitanje) return null;
       const bodovi = Math.max(1, asInt(item.bodovi) || 1);
-      return { pitanje, bodovi, odgovor: asString(item.odgovor) };
+      return {
+        pitanje,
+        bodovi,
+        odgovor: asString(item.odgovor),
+        tip: asString(item.tip).toLowerCase() || 'kratki odgovor'
+      };
     })
     .filter(Boolean);
   if (pitanja.length < 3) throw new Error('Nedostaju pitanja za radni listić.');
   const ukupnoBodova = pitanja.reduce((s, q) => s + q.bodovi, 0);
 
+  const ev = data.evaluacija && typeof data.evaluacija === 'object' ? data.evaluacija : {};
+  const kriteriji = asItems(ev.kriteriji);
+  const poteskoce = (Array.isArray(ev.poteskoce) ? ev.poteskoce : [])
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const problem = asString(item.problem || item.poteskoca || item.izazov);
+      const rjesenje = asString(item.rjesenje || item.resenje || item.strategija || item.pristup);
+      if (!problem && !rjesenje) return null;
+      return { problem, rjesenje };
+    })
+    .filter(Boolean);
+  const napomene = asItems(ev.napomene);
+  const legacyNapomene = asString(data.napomene);
+  if (!napomene.length && legacyNapomene) napomene.push(legacyNapomene);
+  const literatura = asItems(ev.literatura);
+
   return {
     ciljevi,
-    metode: asStringArray(data.metode),
-    obliciRada: asStringArray(data.obliciRada),
-    sredstva: asStringArray(data.sredstva),
-    korelacija: asStringArray(data.korelacija),
+    kljucniPojmovi,
+    metode: asItems(data.metode),
+    obliciRada: asItems(data.obliciRada),
+    sredstva: asItems(data.sredstva),
+    korelacija: asItems(data.korelacija),
     artikulacija,
     planPloce,
     pitanja,
-    domacaZadaca: asStringArray(data.domacaZadaca),
-    napomene: asString(data.napomene),
+    domacaZadaca: asItems(data.domacaZadaca),
+    evaluacija: { kriteriji, poteskoce, napomene, literatura },
+    napomene: legacyNapomene,
     ukupnoTrajanje,
     ukupnoBodova
   };
+}
+
+function prepDetailScore(prep) {
+  let score = 0;
+  score += prep.ciljevi.obrazovni.length + prep.ciljevi.odgojni.length + prep.ciljevi.funkcionalni.length;
+  score += prep.kljucniPojmovi.length * 2;
+  prep.artikulacija.forEach((a) => { score += a.nastavnik.length + a.ucenik.length; });
+  prep.planPloce.cjeline.forEach((c) => { score += c.stavke.length; });
+  score += prep.pitanja.length * 2 + prep.domacaZadaca.length;
+  const ev = prep.evaluacija || {};
+  score += (ev.kriteriji || []).length + (ev.poteskoce || []).length;
+  score += (ev.napomene || []).length + (ev.literatura || []).length;
+  return score;
+}
+
+/* Blaga provjera da priprema nije sažeta na 4–5 stranica. Ako nešto nedostaje,
+   upit se ponavlja još jednom sa spiskom onoga što treba dopuniti. */
+function prepDetailIssues(prep) {
+  const issues = [];
+  const need = (label, n, min) => { if (n < min) issues.push(label + ' (' + n + '/' + min + ')'); };
+  need('obrazovni ciljevi', prep.ciljevi.obrazovni.length, 6);
+  need('odgojni ciljevi', prep.ciljevi.odgojni.length, 4);
+  need('funkcionalni ciljevi', prep.ciljevi.funkcionalni.length, 4);
+  need('ključni pojmovi', prep.kljucniPojmovi.length, 6);
+  need('faze artikulacije', prep.artikulacija.length, 6);
+  let nItems = 0;
+  let uItems = 0;
+  prep.artikulacija.forEach((a) => { nItems += a.nastavnik.length; uItems += a.ucenik.length; });
+  need('stavke aktivnosti nastavnika', nItems, 20);
+  need('stavke aktivnosti učenika', uItems, 14);
+  need('cjeline plana ploče', prep.planPloce.cjeline.length, 5);
+  let planItems = 0;
+  prep.planPloce.cjeline.forEach((c) => { planItems += c.stavke.length; });
+  need('stavke plana ploče', planItems, 20);
+  if (!prep.planPloce.kljucnaPoruka) issues.push('ključna poruka plana ploče');
+  need('pitanja', prep.pitanja.length, 7);
+  if (prep.pitanja.some((q) => !q.odgovor)) issues.push('odgovori za sva pitanja');
+  need('domaća zadaća', prep.domacaZadaca.length, 3);
+  const ev = prep.evaluacija || {};
+  need('kriteriji uspješnosti', (ev.kriteriji || []).length, 4);
+  need('moguće poteškoće', (ev.poteskoce || []).length, 3);
+  need('napomene za nastavnika', (ev.napomene || []).length, 3);
+  need('literatura', (ev.literatura || []).length, 2);
+  return issues;
 }
 
 /* ==========================================================================
@@ -628,6 +750,10 @@ function renderPreview(prep, form) {
   const list = (arr) => '<ul>' +
     (arr && arr.length ? arr.map((x) => '<li>' + e(x) + '</li>').join('') : '<li>—</li>') +
     '</ul>';
+  const cellList = (arr) => {
+    if (!arr || !arr.length) return '—';
+    return '<ul class="cell-list">' + arr.map((x) => '<li>' + e(x) + '</li>').join('') + '</ul>';
+  };
   const inlineRow = (label, arr) =>
     '<div class="prep-inline"><b>' + e(label) + '</b> ' +
     (arr && arr.length ? arr.map(e).join(', ') : '—') + '</div>';
@@ -671,20 +797,33 @@ function renderPreview(prep, form) {
   html += '<div class="prep-box green"><h5>Odgojni ciljevi</h5>' + list(prep.ciljevi.odgojni) + '</div>';
   html += '<div class="prep-box gold"><h5>Funkcionalni ciljevi</h5>' + list(prep.ciljevi.funkcionalni) + '</div>';
 
+  if (prep.kljucniPojmovi && prep.kljucniPojmovi.length) {
+    html += h3('Ključni pojmovi');
+    html += '<table class="prep-table"><colgroup><col style="width:24%"><col style="width:76%"></colgroup>' +
+      '<thead><tr><th>Pojam</th><th>Objašnjenje</th></tr></thead><tbody>' +
+      prep.kljucniPojmovi.map((k) =>
+        '<tr><td class="faza">' + e(k.pojam) + '</td><td>' + e(k.objasnjenje || '—') + '</td></tr>'
+      ).join('') +
+      '</tbody></table>';
+  }
+
   html += h3('Artikulacija nastavnog časa (' + prep.ukupnoTrajanje + ' minuta)');
-  html += '<table class="prep-table"><colgroup><col style="width:15%"><col style="width:9%"><col style="width:38%"><col style="width:38%"></colgroup>' +
+  html += '<table class="prep-table prep-table-art"><colgroup><col style="width:16%"><col style="width:7%"><col style="width:38.5%"><col style="width:38.5%"></colgroup>' +
     '<thead><tr><th>Faza</th><th>Min</th><th>Aktivnost nastavnika</th><th>Aktivnost učenika</th></tr></thead><tbody>' +
     prep.artikulacija.map((a) =>
       '<tr><td class="faza">' + e(a.faza) + '</td><td class="min">' + a.trajanje + '</td><td>' +
-      e(a.nastavnik || '—') + '</td><td>' + e(a.ucenik || '—') + '</td></tr>'
+      cellList(a.nastavnik) + '</td><td>' + cellList(a.ucenik) + '</td></tr>'
     ).join('') +
     '</tbody></table>';
 
   html += h3('Plan ploče');
-  html += '<div class="prep-box"><h5>' + e(prep.planPloce.naslov) + '</h5></div>';
-  html += prep.planPloce.cjeline
-    .map((c) => '<div class="prep-box"><h5>' + e(c.podnaslov) + '</h5>' + list(c.stavke) + '</div>')
-    .join('');
+  html += '<div class="prep-box prep-plan-title"><h5>' + e(prep.planPloce.naslov) + '</h5></div>';
+  html += '<div class="prep-plan-grid">' + prep.planPloce.cjeline.map((c) =>
+    '<div class="prep-box prep-plan-cell"><h5>' + e(c.podnaslov) + '</h5>' + list(c.stavke) + '</div>'
+  ).join('') + '</div>';
+  if (prep.planPloce.kljucnaPoruka) {
+    html += '<div class="prep-box gold"><h5>Ključno</h5><p class="prep-key-text">' + e(prep.planPloce.kljucnaPoruka) + '</p></div>';
+  }
 
   html += h3('Radni listić — provjera znanja');
   html += '<table class="prep-table"><colgroup><col style="width:9%"><col style="width:79%"><col style="width:12%"></colgroup>' +
@@ -704,7 +843,30 @@ function renderPreview(prep, form) {
     html += h3('Domaća zadaća');
     html += list(prep.domacaZadaca);
   }
-  if (prep.napomene) {
+
+  const ev = prep.evaluacija || {};
+  const evKriteriji = ev.kriteriji || [];
+  const evPoteskoce = ev.poteskoce || [];
+  const evNapomene = ev.napomene || [];
+  const evLiteratura = ev.literatura || [];
+  if (evKriteriji.length || evPoteskoce.length || evNapomene.length || evLiteratura.length) {
+    html += h3('Evaluacija i procjena uspješnosti');
+    if (evKriteriji.length) {
+      html += '<div class="prep-box green"><h5>Kriteriji uspješnosti</h5><p class="prep-lead">Čas je uspješan ako:</p>' + list(evKriteriji) + '</div>';
+    }
+    if (evPoteskoce.length) {
+      html += '<table class="prep-table"><colgroup><col style="width:42%"><col style="width:58%"></colgroup>' +
+        '<thead><tr><th>Moguća poteškoća</th><th>Rješenje / strategija</th></tr></thead><tbody>' +
+        evPoteskoce.map((p) => '<tr><td>' + e(p.problem || '—') + '</td><td>' + e(p.rjesenje || '—') + '</td></tr>').join('') +
+        '</tbody></table>';
+    }
+    if (evNapomene.length) {
+      html += '<div class="prep-box gold"><h5>Napomene za nastavnika</h5>' + list(evNapomene) + '</div>';
+    }
+    if (evLiteratura.length) {
+      html += '<div class="prep-box"><h5>Literatura</h5>' + list(evLiteratura) + '</div>';
+    }
+  } else if (prep.napomene) {
     html += h3('Napomene');
     html += '<p style="font-size:13.5px">' + e(prep.napomene) + '</p>';
   }
@@ -732,12 +894,23 @@ function readForm() {
   };
 }
 
+function maxTokensForModel(providerId, model) {
+  /* Detaljna priprema (9+ stranica) traži mnogo izlaznih tokena. */
+  const m = String(model || '').toLowerCase();
+  if (m === 'allam-2-7b') return 4096;
+  if (m === 'liquid/lfm-3-1.7b:free') return 8000;
+  if (m === 'ministral-8b-latest') return 8000;
+  return 16000;
+}
+
 async function requestPreparedPrep(form, providerId, key, model) {
   const totalMinutes = form.trajanjeCasa * 45;
+  const maxTokens = maxTokensForModel(providerId, model);
   let lastErr = null;
+  let firstShort = null;
 
   for (let attempt = 1; attempt <= 2; attempt++) {
-    if (attempt > 1) setLoadingPct(40, 'Odgovor nije bio ispravan JSON — ponavljam upit...');
+    if (attempt > 1) setLoadingPct(40, 'Odgovor nije bio potpun — ponavljam upit...');
     else setLoadingPct(18, 'Slanje upita modelu ' + model + '...');
 
     const slowHint = setTimeout(() => {
@@ -756,7 +929,7 @@ async function requestPreparedPrep(form, providerId, key, model) {
         model,
         system: buildSystemPrompt(totalMinutes),
         prompt: buildUserPrompt(form, totalMinutes, attempt, lastErr ? lastErr.message : ''),
-        maxTokens: 8192,
+        maxTokens,
         temperature: 0.2,
         json: true
       });
@@ -768,17 +941,39 @@ async function requestPreparedPrep(form, providerId, key, model) {
       if (typeof data.content !== 'string' || !data.content.trim()) {
         throw new Error('AI nije vratio tekstualni odgovor.');
       }
+      let prep;
       if (data.finishReason === 'length') {
         try {
-          return normalizePrep(extractJson(data.content), form);
+          prep = normalizePrep(extractJson(data.content), form);
         } catch (_) {
           throw new Error('AI je skratio odgovor zbog ograničenja dužine. Pokušaj ponovo ili izaberi drugi model (npr. gemini-4-hydrogen).');
         }
+      } else {
+        prep = normalizePrep(extractJson(data.content), form);
       }
-      return normalizePrep(extractJson(data.content), form);
+
+      const cutOff = data.finishReason === 'length';
+      const issues = cutOff ? ['odgovor je prekinut zbog limita dužine'] : prepDetailIssues(prep);
+      if (!issues.length) return prep;
+      if (firstShort) {
+        return prepDetailScore(prep) >= prepDetailScore(firstShort) ? prep : firstShort;
+      }
+      if (maxTokens <= 8000) {
+        // Model sa malim izlaznim limitom — ne troši još jedan poziv uzalud.
+        if (cutOff) {
+          throw new Error('AI je skratio odgovor zbog ograničenja dužine. Pokušaj ponovo ili izaberi drugi model (npr. gemini-4-hydrogen).');
+        }
+        return prep;
+      }
+      firstShort = prep;
+      if (attempt >= 2) return prep;
+      throw new Error('Priprema je prekratka — potrebno je više detalja: ' + issues.join(', '));
     } catch (err) {
       lastErr = err;
-      if (attempt >= 2) throw err;
+      if (attempt >= 2) {
+        if (firstShort) return firstShort;
+        throw err;
+      }
       await new Promise((r) => setTimeout(r, 350));
     }
   }

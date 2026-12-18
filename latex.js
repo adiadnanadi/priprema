@@ -185,9 +185,29 @@ function buildLatex(prep, form) {
   const schoolYear = getSchoolYear();
   const durationShort = casLabel(form.trajanjeCasa) + ' (' + prep.ukupnoTrajanje + ' min)';
 
-  const listItems = (arr) =>
-    arr && arr.length ? arr.map((x) => '    \\item ' + texText(x)).join('\n') : '    \\item —';
-  const joinTex = (arr) => (arr && arr.length ? arr.map(texText).join(', ') : '—');
+  const arr = (v) => (Array.isArray(v) ? v.filter((x) => String(x == null ? '' : x).trim()) : (v ? [v] : []));
+  const texEndRow = (cells) => '    ' + cells.join(' & ') + ' \\\\';
+
+  const listItems = (items, indent = '    ') => {
+    const a = arr(items);
+    return a.length ? a.map((x) => indent + '\\item ' + texText(x)).join('\n') : indent + '\\item ---';
+  };
+  const joinTex = (items) => {
+    const a = arr(items);
+    return a.length ? a.map(texText).join(', ') : '---';
+  };
+  const cellList = (items) => {
+    const a = arr(items);
+    if (!a.length) return '---';
+    return String.raw`\begin{itemize}[nosep,leftmargin=1.0em,topsep=1pt,itemsep=1.5pt,parsep=0pt,partopsep=0pt,font=\footnotesize]
+` + a.map((x) => String.raw`\item ` + texText(x)).join('\n') + '\n' + String.raw`\end{itemize}`;
+  };
+  const boxList = (items) => {
+    const a = arr(items);
+    if (!a.length) return '---';
+    return String.raw`\begin{itemize}[nosep,leftmargin=1.0em,topsep=1pt,itemsep=1pt,parsep=0pt,partopsep=0pt,font=\scriptsize]
+` + a.map((x) => String.raw`\item ` + texText(x)).join('\n') + '\n' + String.raw`\end{itemize}`;
+  };
 
   const methodRows = [
     ['Metode', prep.metode],
@@ -195,44 +215,201 @@ function buildLatex(prep, form) {
     ['Nastavna sredstva', prep.sredstva]
   ]
     .concat(prep.korelacija && prep.korelacija.length ? [['Korelacija', prep.korelacija]] : [])
-    .map((row) => '    \\textbf{' + row[0] + ':} & ' + joinTex(row[1]) + ' \\\\' + '\n' + '    \\hline')
+    .map((row) => texEndRow(['\\textbf{' + row[0] + ':}', joinTex(row[1])]) + '\n    \\hline')
     .join('\n');
+
+  const termRows = arr(prep.kljucniPojmovi)
+    .map((k) => texEndRow(['\\textbf{' + texText(k.pojam) + '}', texText(k.objasnjenje || '---')]) + '\n    \\hline')
+    .join('\n');
+
+  const termSection = arr(prep.kljucniPojmovi).length
+    ? String.raw`
+
+% ==================== KLJUČNI POJMOVI ====================
+\section{Ključni pojmovi}
+
+\begin{tcolorbox}[colback=white, colframe=secondaryblue, title={\faStickyNote\ KLJUČNI POJMOVI}, fonttitle=\bfseries\small, breakable]
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{3.5cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \rowcolor{secondaryblue!15}
+    \textbf{Pojam} & \textbf{Objašnjenje} \\
+    \hline
+${termRows}
+\end{tabularx}
+\end{tcolorbox}
+\normalsize`
+    : '';
 
   const scheduleRows = prep.artikulacija
-    .map((a, i) => '    ' + (i + 1) + ' & ' + texText(a.faza) + ' & ' + a.trajanje + ' min \\\\')
+    .map((a, i) => texEndRow([String(i + 1), texText(a.faza), a.trajanje + ' min']) + '\n    \\hline')
     .join('\n');
 
-  const artRows = prep.artikulacija
-    .map((a) =>
-      '    \\textbf{' + texText(a.faza) + '} & ' + a.trajanje + ' & ' +
-      texText(a.nastavnik || '—') + ' & ' + texText(a.ucenik || '—') + ' \\\\' + '\n' + '    \\hline'
-    )
+  const artSections = prep.artikulacija
+    .map((a) => String.raw`
+\Needspace{14\baselineskip}
+\subsection{${texText(a.faza)} (${a.trajanje} min)}
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{7.9cm}|>{\raggedright\arraybackslash}p{7.9cm}|}
+    \hline
+    \rowcolor{primaryblue}
+    \textcolor{white}{\textbf{AKTIVNOST NASTAVNIKA}} & \textcolor{white}{\textbf{AKTIVNOST UČENIKA}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \rowcolor{primaryblue}
+    \textcolor{white}{\textbf{AKTIVNOST NASTAVNIKA}} & \textcolor{white}{\textbf{AKTIVNOST UČENIKA}} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    ${cellList(a.nastavnik)} & ${cellList(a.ucenik)} \\
+\end{longtable}
+\normalsize
+`)
     .join('\n');
 
-  const planItems = prep.planPloce.cjeline
-    .map((c) => {
-      const items = c.stavke && c.stavke.length ? listItems(c.stavke) : '    \\item —';
-      return '\\textbf{\\textcolor{primaryblue}{' + texText(c.podnaslov) + '}}\n' +
-        '\\begin{itemize}[nosep,leftmargin=*]\n' + items + '\n\\end{itemize}';
-    })
-    .join('\n\\vspace{6pt}\n');
+  const planBox = (c) => String.raw`\begin{tcolorbox}[colback=white,colframe=primaryblue!60,boxrule=0.8pt,arc=2pt,left=4pt,right=4pt,top=3pt,bottom=3pt,title={${texText(c.podnaslov)}},fonttitle=\bfseries\small\color{primaryblue},colbacktitle=primaryblue!10]
+${boxList(c.stavke)}
+\end{tcolorbox}`;
 
-  const questionRows = prep.pitanja
+  const planRows = [];
+  const planCjeline = (prep.planPloce && prep.planPloce.cjeline) || [];
+  for (let i = 0; i < planCjeline.length; i += 2) {
+    const left = planBox(planCjeline[i]);
+    const right = planCjeline[i + 1] ? planBox(planCjeline[i + 1]) : '';
+    planRows.push(String.raw`\noindent\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+${left}
+&
+${right}
+\end{tabularx}\par\vspace{2pt}`);
+  }
+  const planGrid = planRows.join('\n');
+  const planTitle = prep.planPloce && prep.planPloce.naslov
+    ? ' — ' + texText(String(prep.planPloce.naslov).toLocaleUpperCase('bs'))
+    : '';
+  const keyMessageBox = prep.planPloce && prep.planPloce.kljucnaPoruka
+    ? String.raw`\vspace{4pt}
+\begin{tcolorbox}[colback=goldcolor!20,colframe=goldcolor,boxrule=1pt,arc=3pt,left=6pt,right=6pt,top=5pt,bottom=5pt]
+\centering\small
+\textbf{KLJUČNO:} ${texText(prep.planPloce.kljucnaPoruka)}
+\end{tcolorbox}`
+    : '';
+
+  const answerLines = (n) =>
+    Array.from({ length: n }, () => String.raw`\noindent\dotfill\par\vspace{0.24cm}`).join('\n');
+  const answerSpace = (q) => {
+    const tip = String(q.tip || '').toLowerCase();
+    if (/tabela|tablica/.test(tip)) {
+      return String.raw`\noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\hline
+\rule{0pt}{0.58cm} & & \\ \hline
+\rule{0pt}{0.58cm} & & \\ \hline
+\rule{0pt}{0.58cm} & & \\ \hline
+\end{tabularx}\par`;
+    }
+    if (/račun|racun|zadatak|izračun/.test(tip)) {
+      return String.raw`\textit{Postupak:}\par\vspace{0.15cm}` + '\n' + answerLines(3);
+    }
+    if (/obrazloženje|obrazlozenje|esej|opis/.test(tip)) return answerLines(3);
+    if (/dopuna|dopunjavanje/.test(tip)) return answerLines(1) + '\n' + String.raw`\vspace{0.12cm}`;
+    return answerLines(q.bodovi >= 4 ? 3 : q.bodovi === 3 ? 3 : 2);
+  };
+
+  const questionBlocks = prep.pitanja
+    .map((q, i) => String.raw`\noindent\textbf{${i + 1}.} ${texText(q.pitanje)} \hfill \textbf{(${q.bodovi} ${pointsWord(q.bodovi)})}
+
+${answerSpace(q)}
+
+\vspace{0.08cm}`)
+    .join('\n');
+
+  const answerBlocks = prep.pitanja
     .map((q, i) =>
-      '    ' + (i + 1) + ' & ' + texText(q.pitanje) + ' & ' + q.bodovi + ' \\\\' + '\n' + '    \\hline'
+      String.raw`\textbf{${i + 1}.} ${texText(q.odgovor || '---')} \textit{(${q.bodovi} ${pointsWord(q.bodovi)})}\par\vspace{0.14cm}`
     )
     .join('\n');
 
-  const answerItems = prep.pitanja
-    .map((q, i) =>
-      '    \\item ' + texText(q.odgovor || '—') + ' \\textit{(' + q.bodovi + ' ' + pointsWord(q.bodovi) + ')}'
-    )
+  const ev = prep.evaluacija || {};
+  const evKriteriji = arr(ev.kriteriji);
+  const evPoteskoce = Array.isArray(ev.poteskoce) ? ev.poteskoce : [];
+  const evNapomene = arr(ev.napomene).length ? arr(ev.napomene) : arr(prep.napomene);
+  const evLiteratura = arr(ev.literatura);
+
+  const poteskoceRows = evPoteskoce
+    .map((p) => texEndRow([texText(p.problem || '---'), texText(p.rjesenje || '---')]) + '\n\\hline')
     .join('\n');
 
-  const homeworkItems = listItems(prep.domacaZadaca);
-  const planTitle = prep.planPloce.naslov ? ': ' + texText(prep.planPloce.naslov) : '';
+  const kriterijiBox = evKriteriji.length
+    ? String.raw`\begin{infobox}[\faChartLine\ KRITERIJI USPJEŠNOSTI]
+\footnotesize
+Čas je uspješan ako:
+\begin{itemize}[nosep, leftmargin=*]
+${listItems(evKriteriji)}
+\end{itemize}
+\end{infobox}`
+    : '';
+  const poteskoceBox = evPoteskoce.length
+    ? String.raw`\begin{alertbox}[\faExclamationTriangle\ MOGUĆE POTEŠKOĆE]
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Poteškoća} & \textbf{Rješenje} \\
+\hline
+${poteskoceRows}
+\end{tabularx}
+\end{alertbox}`
+    : '';
+  const evalRow = (kriterijiBox && poteskoceBox)
+    ? String.raw`\noindent
+\begin{minipage}[t]{0.48\textwidth}
+\vspace{0pt}
+${kriterijiBox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\vspace{0pt}
+${poteskoceBox}
+\end{minipage}`
+    : (kriterijiBox || poteskoceBox);
+  const notesBox = evNapomene.length
+    ? String.raw`\begin{infobox}[\faStickyNote\ NAPOMENE ZA NASTAVNIKA]
+\footnotesize
+\begin{itemize}[nosep, leftmargin=*]
+${listItems(evNapomene)}
+\end{itemize}
+\end{infobox}`
+    : '';
+  const evaluationSection = (evalRow || notesBox)
+    ? [
+        String.raw`\section{Evaluacija i procjena uspješnosti}`,
+        evalRow,
+        evalRow && notesBox ? String.raw`\vspace{0.35cm}` : '',
+        notesBox
+      ].filter(Boolean).join('\n\n')
+    : '';
 
-  const preamble = String.raw`\documentclass[a4paper,11pt]{article}
+  const homework = arr(prep.domacaZadaca);
+  const homeworkSection = homework.length
+    ? String.raw`\section{Domaća zadaća}
+\begin{tcolorbox}[colback=accentgreen!5, colframe=accentgreen, title={\faCheckCircle\ ZADACI ZA SAMOSTALAN RAD}, fonttitle=\bfseries\small, breakable]
+\small
+\begin{enumerate}[nosep, leftmargin=*, itemsep=3pt]
+${homework.map((x) => '    \\item ' + texText(x)).join('\n')}
+\end{enumerate}
+\end{tcolorbox}`
+    : '';
+
+  const literatureSection = evLiteratura.length
+    ? String.raw`\section{Literatura}
+\begin{itemize}[nosep,leftmargin=*]
+${evLiteratura.map((x) => '    \\item ' + texText(x)).join('\n')}
+\end{itemize}`
+    : '';
+
+  const document = String.raw`\documentclass[a4paper,11pt]{article}
 
 % ===== PAKETI =====
 \usepackage[utf8]{inputenc}
@@ -250,6 +427,7 @@ function buildLatex(prep, form) {
 \usepackage{colortbl}
 \usepackage{fancyhdr}
 \usepackage{enumitem}
+\usepackage{needspace}
 \usepackage{tcolorbox}
 \usepackage{titlesec}
 \usepackage{hyperref}
@@ -402,7 +580,7 @@ ${listItems(prep.ciljevi.obrazovni)}
 \end{itemize}
 \end{tcolorbox}
 
-\vspace{0.1cm}
+\vspace{0.15cm}
 
 \begin{tcolorbox}[colback=accentgreen!10, colframe=accentgreen, title={\faHeart\ ODGOJNI CILJEVI}, fonttitle=\bfseries\small, breakable]
 \footnotesize
@@ -411,7 +589,7 @@ ${listItems(prep.ciljevi.odgojni)}
 \end{itemize}
 \end{tcolorbox}
 
-\vspace{0.1cm}
+\vspace{0.15cm}
 
 \begin{tcolorbox}[colback=accentorange!10, colframe=accentorange, title={\faCogs\ FUNKCIONALNI CILJEVI}, fonttitle=\bfseries\small, breakable]
 \footnotesize
@@ -419,9 +597,10 @@ ${listItems(prep.ciljevi.odgojni)}
 ${listItems(prep.ciljevi.funkcionalni)}
 \end{itemize}
 \end{tcolorbox}
+${termSection}
 
 % ==================== ARTIKULACIJA ====================
-\newpage
+\Needspace{14\baselineskip}
 \normalsize
 \section{Artikulacija nastavnog časa (${prep.ukupnoTrajanje} minuta)}
 
@@ -438,82 +617,60 @@ ${scheduleRows}
 \end{tabular}}
 \end{alertbox}
 
-\vspace{0.35cm}
-
-\renewcommand{\arraystretch}{1.4}
-\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.0cm}|>{\raggedright\arraybackslash}p{6.0cm}|>{\raggedright\arraybackslash}p{5.6cm}|}
-    \hline
-    \rowcolor{primaryblue}
-    \textcolor{white}{\textbf{FAZA}} & \textcolor{white}{\textbf{MIN}} & \textcolor{white}{\textbf{AKTIVNOST NASTAVNIKA}} & \textcolor{white}{\textbf{AKTIVNOST UČENIKA}} \\
-    \hline
-    \endfirsthead
-    \hline
-    \rowcolor{primaryblue}
-    \textcolor{white}{\textbf{FAZA}} & \textcolor{white}{\textbf{MIN}} & \textcolor{white}{\textbf{AKTIVNOST NASTAVNIKA}} & \textcolor{white}{\textbf{AKTIVNOST UČENIKA}} \\
-    \hline
-    \endhead
-    \hline
-    \endfoot
-${artRows}
-\end{longtable}
-\normalsize
+\vspace{0.2cm}
+${artSections}
 
 % ==================== PLAN PLOČE ====================
 \newpage
 \normalsize
 \section{Plan ploče}
 
-\begin{tcolorbox}[colback=primaryblue!5, colframe=primaryblue, title={\faStickyNote\ PLAN PLOČE${planTitle}}, fonttitle=\bfseries, breakable]
+\begin{tcolorbox}[colback=primaryblue!4, colframe=primaryblue, boxrule=1.5pt, arc=3pt, left=6pt, right=6pt, top=8pt, bottom=8pt, title={\centering\bfseries PLAN PLOČE${planTitle}}, fonttitle=\bfseries\normalsize\color{white}, colbacktitle=primaryblue, breakable]
 \small
-${planItems}
+${planGrid}
+${keyMessageBox}
 \end{tcolorbox}
 \normalsize
 
 % ==================== RADNI LISTIĆ ====================
-\section{Radni listić — provjera znanja}
+\newpage
+\section{Radni listić za učenike}
 
-\renewcommand{\arraystretch}{1.4}
+\begin{tcolorbox}[colback=white, colframe=primaryblue, title={\faMicrochip\ RADNI LISTIĆ — ${topic}}, fonttitle=\bfseries, breakable]
 \small
-\begin{longtable}{|>{\centering\arraybackslash}p{0.8cm}|>{\raggedright\arraybackslash}p{12.0cm}|>{\centering\arraybackslash}p{1.4cm}|}
-    \hline
-    \rowcolor{primaryblue}
-    \textcolor{white}{\textbf{R.B.}} & \textcolor{white}{\textbf{PITANJE}} & \textcolor{white}{\textbf{BODOVI}} \\
-    \hline
-    \endfirsthead
-    \hline
-    \rowcolor{primaryblue}
-    \textcolor{white}{\textbf{R.B.}} & \textcolor{white}{\textbf{PITANJE}} & \textcolor{white}{\textbf{BODOVI}} \\
-    \hline
-    \endhead
-    \hline
-    \endfoot
-${questionRows}
-\end{longtable}
+\textbf{Ime i prezime:} \underline{\hspace{5cm}} \hfill \textbf{Razred:} \underline{\hspace{1.5cm}} \hfill \textbf{Datum:} \underline{\hspace{2cm}}
+
+\vspace{0.25cm}
+\textit{Uputstvo: Pažljivo pročitaj svako pitanje i odgovori čitko i potpuno. Kod računskih zadataka napiši cijeli postupak, a kod tabele popuni sva polja.}
+
+\vspace{0.3cm}
+
+${questionBlocks}
+
+\begin{flushright}
+\textbf{Ukupno bodova:} \underline{\hspace{1.5cm}} / ${prep.ukupnoBodova} \qquad \textbf{Ocjena:} \underline{\hspace{1.5cm}}
+\end{flushright}
+\end{tcolorbox}
 \normalsize
-\textbf{Ukupno bodova:} ${prep.ukupnoBodova}
 
-\vspace{0.35cm}
+% ==================== RJEŠENJA I EVALUACIJA ====================
+\newpage
+\section{Rješenja radnog listića}
 
-\begin{successbox}[\faCheckCircle\ RJEŠENJA ZA NASTAVNIKA]
+\begin{successbox}[\faCheckCircle\ RJEŠENJA]
 \small
-\begin{enumerate}[nosep, leftmargin=*]
-${answerItems}
-\end{enumerate}
+${answerBlocks}
+
+\vspace{0.25cm}
+\textbf{Skala ocjenjivanja:} 0--12 = nedovoljan (1), 13--15 = dovoljan (2), 16--18 = dobar (3), 19--22 = vrlo dobar (4), 23--25 = odličan (5)
 \end{successbox}
 \normalsize
 
-% ==================== DOMAĆA ZADAĆA I NAPOMENE ====================
-${prep.domacaZadaca && prep.domacaZadaca.length ? String.raw`
-\section{Domaća zadaća}
-\begin{itemize}[nosep,leftmargin=*]
-${homeworkItems}
-\end{itemize}
-` : ''}
-${prep.napomene ? String.raw`
-\section{Napomene}
-${texText(prep.napomene)}
-` : ''}
+${evaluationSection}
+
+${homeworkSection}
+
+${literatureSection}
 
 \vspace{0.35cm}
 
@@ -531,7 +688,7 @@ ${texText(prep.napomene)}
 \end{document}
 `;
 
-  return preamble;
+  return document;
 }
 
 /* Za testiranje iz Node-a (nema efekta u pregledniku) */

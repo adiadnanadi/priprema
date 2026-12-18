@@ -281,6 +281,14 @@ textarea{resize:vertical;min-height:100px;line-height:1.6}
 .prep-inline{font-size:13.5px;margin-bottom:6px}
 .prep-inline b{font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:1px;
   text-transform:uppercase;color:var(--blue);font-weight:500;margin-right:6px}
+.prep-table ul.cell-list{margin:0 0 0 16px;padding:0}
+.prep-table ul.cell-list li{font-size:12px;margin-bottom:3px;line-height:1.5}
+.prep-plan-title{margin-bottom:10px}
+.prep-plan-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.prep-plan-cell{margin-bottom:0;padding:10px 14px}
+.prep-plan-cell h5{margin-bottom:4px}
+.prep-key-text{font-size:13.5px;margin:0}
+.prep-lead{font-size:13px;font-style:italic;margin:0 0 4px;color:rgba(15,15,20,.65)}
 .prep-foot{margin-top:30px;border-top:1px dashed var(--border);padding-top:14px;
   font-family:'DM Mono',monospace;font-size:10px;color:rgba(15,15,20,.4);
   display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -317,6 +325,8 @@ textarea{resize:vertical;min-height:100px;line-height:1.6}
   .prep-meta div:nth-child(odd){border-right:none}
   .prep-table{font-size:11.5px}
   .prep-table th,.prep-table td{padding:6px 7px}
+  .prep-table ul.cell-list li{font-size:11px}
+  .prep-plan-grid{grid-template-columns:1fr}
   .prep-preview h3{font-size:1.05rem}
 }
 @media(max-width:400px){

@@ -118,6 +118,16 @@ function throwUpstream(status, data, raw, key, model) {
   }
 
   if (
+    (status === 413 || status === 429 || /rate limit|request too large/.test(low)) &&
+    /tokens per minute|\btpm\b/.test(low)
+  ) {
+    throw new ProviderError(
+      `Prekoračen limit tokena po minuti (TPM) kod provajdera. Sačekaj oko minutu ili izaberi drugi model/provajder.${suffix}`,
+      429
+    );
+  }
+
+  if (
     status === 429 ||
     /rate limit|rate_limit|too many requests|quota|resource_exhausted|insufficient_quota|credits/.test(low)
   ) {
@@ -162,11 +172,20 @@ function throwUpstream(status, data, raw, key, model) {
 }
 
 async function callOpenAiCompatible(url, opts, extraHeaders = {}) {
-  const { key, model, system, prompt, maxTokens, temperature } = opts;
+  const { key, model, system, prompt, maxTokens, temperature, reasoningEffort } = opts;
 
   const messages = [];
   if (system && system.trim()) messages.push({ role: 'system', content: system });
   messages.push({ role: 'user', content: prompt });
+
+  const payload = {
+    model,
+    messages,
+    temperature,
+    max_tokens: maxTokens,
+    stream: false,
+  };
+  if (reasoningEffort) payload.reasoning_effort = reasoningEffort;
 
   const res = await fetchWithTimeout(url, {
     method: 'POST',
@@ -175,13 +194,7 @@ async function callOpenAiCompatible(url, opts, extraHeaders = {}) {
       Authorization: `Bearer ${key}`,
       ...extraHeaders,
     },
-    body: JSON.stringify({
-      model,
-      messages,
-      temperature,
-      max_tokens: maxTokens,
-      stream: false,
-    }),
+    body: JSON.stringify(payload),
   });
 
   const raw = await res.text();
@@ -241,6 +254,41 @@ function geminiThinkingConfig(model) {
   }
   if (/^gemini-2\.5-flash/.test(m)) return { thinkingBudget: 0 };
   return null;
+}
+
+/*
+ * Groq gpt-oss modeli su "reasoning" modeli: podrazumijevano troše veliki dio
+ * max_tokens na interno razmišljanje, pa JSON ostane prekinut. Nizak nivo
+ * razmišljanja (reasoning_effort: low) skraćuje to na ~100 tokena i čuva
+ * budžet za samu pripremu.
+ */
+function reasoningEffortFor(providerId, model) {
+  if (providerId === 'groq' && /^openai\/gpt-oss/i.test(String(model || ''))) return 'low';
+  return null;
+}
+
+/*
+ * Groq besplatni plan računa limit tokena po minuti (TPM) kao
+ * prompt + max_tokens. Ako je zahtjev odbijen (413/429), iz poruke pročitaj
+ * limit, iskorištene tokene i tražene tokene pa preračunaj koliko max_tokens
+ * još staje u limit. Vraća 0 ako se ne može sigurno smanjiti.
+ */
+function tpmAdjustedMaxTokens(message, currentMaxTokens) {
+  const s = String(message || '');
+  const lim = s.match(/limit\s+([\d,]+)/i);
+  const req = s.match(/requested\s+([\d,]+)/i);
+  if (!lim || !req) return 0;
+  const limit = parseInt(lim[1].replace(/,/g, ''), 10);
+  const requested = parseInt(req[1].replace(/,/g, ''), 10);
+  if (!(limit > 0) || !(requested > 0)) return 0;
+  const promptTokens = Math.max(0, requested - currentMaxTokens);
+  let used = 0;
+  const usedM = s.match(/used\s+([\d,]+)/i);
+  if (usedM) used = parseInt(usedM[1].replace(/,/g, ''), 10) || 0;
+  const safe = limit - used - promptTokens - 128;
+  if (safe < 1024) return 0;
+  const rounded = Math.floor(safe / 50) * 50;
+  return rounded < currentMaxTokens ? rounded : 0;
 }
 
 async function callGemini(opts) {
@@ -563,20 +611,55 @@ module.exports = async function handler(req, res) {
       maxTokens,
       temperature,
       json: body.json !== false,
+      reasoningEffort: reasoningEffortFor(providerId, model),
     };
 
-    // Preopterećeni model (503) često proradi nakon par sekundi — pokušaj još 2 puta.
-    const startedAt = Date.now();
+    // Neki modeli dozvoljavaju manji max_tokens od traženog (npr. 8192 ili 4096).
+    // U tom slučaju provajder vrati 400 — smanji limit i pokušaj ponovo.
+    // Isto važi za Groq TPM limit (413/429): preračunaj max_tokens da stane u limit.
+    const tokenCapPattern = /max[_ -]?(tokens?|completion|output)|maximum.{0,30}token|token.{0,20}(limit|large)|preduga|dužin/i;
+    const tpmPattern = /tokens per minute|\btpm\b/i;
     let result;
-    for (let attempt = 0; ; attempt++) {
+    for (let tokenTry = 0; tokenTry < 5; tokenTry++) {
+      // Preopterećeni model (503) često proradi nakon par sekundi — pokušaj još 2 puta.
+      const startedAt = Date.now();
       try {
-        result = await provider.call(callOpts);
+        for (let attempt = 0; ; attempt++) {
+          try {
+            result = await provider.call(callOpts);
+            break;
+          } catch (err) {
+            const overloaded = err instanceof ProviderError && err.status === 503;
+            const delay = OVERLOAD_RETRY_DELAYS[attempt];
+            if (overloaded && delay !== undefined && Date.now() - startedAt < 60000) {
+              await sleep(delay);
+              continue;
+            }
+            throw err;
+          }
+        }
         break;
       } catch (err) {
-        const overloaded = err instanceof ProviderError && err.status === 503;
-        const delay = OVERLOAD_RETRY_DELAYS[attempt];
-        if (overloaded && delay !== undefined && Date.now() - startedAt < 60000) {
-          await sleep(delay);
+        if (
+          tokenTry < 4 &&
+          err instanceof ProviderError &&
+          err.status === 429 &&
+          tpmPattern.test(err.message)
+        ) {
+          const adjusted = tpmAdjustedMaxTokens(err.message, callOpts.maxTokens);
+          if (adjusted > 0) {
+            callOpts.maxTokens = adjusted;
+            continue;
+          }
+        }
+        if (
+          tokenTry < 4 &&
+          callOpts.maxTokens > 4096 &&
+          err instanceof ProviderError &&
+          err.status === 400 &&
+          tokenCapPattern.test(err.message)
+        ) {
+          callOpts.maxTokens = callOpts.maxTokens > 8192 ? 8192 : 4096;
           continue;
         }
         throw err;
