@@ -158,6 +158,7 @@ Za osvježavanje liste modela:
 
 - Besplatni planovi imaju stroge limite (broj zahtjeva po minuti/danu). Ako dobiješ poruku o limitu ili kvoti, sačekaj malo ili pređi na drugi provajder/model.
 - Kvalitet i brzina zavise od modela. Ako je odgovor prekinut ili nije validan JSON, pokušaj ponovo ili izaberi drugi model.
+- Ako provajder vrati grešku **503** („high demand“ — model je trenutno preopterećen), server automatski pokuša još **2 puta** (nakon ~1 i ~3 sekunde). Ako i tada ne uspije, sačekaj minutu ili izaberi drugi model (npr. `gemini-3.5-flash-lite` umjesto `gemini-4-hydrogen`) ili drugi provajder.
 - Generisanje kod sporijih besplatnih modela može potrajati i po nekoliko minuta; aplikacija čeka do **285 sekundi** (funkcija na Vercelu ima limit 300 s). Ako i tada istekne vrijeme, probaj ponovo ili izaberi brži model (npr. `gemini-3.5-flash-lite` umjesto `gemini-4-hydrogen`).
 - Provajderi povremeno ukinu ili preimenuju modele. Lista u padajućem meniju je samo predlog — mjerodavna je lista koju učitaš dugmetom **„↻ Osvježi listu“**.
 - Generisani sadržaj uvijek pregledaj prije upotrebe u nastavi; AI može pogriješiti u stručnim detaljima.

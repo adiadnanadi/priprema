@@ -18,6 +18,8 @@
 const REQUEST_TIMEOUT_MS = 285000;
 const DEFAULT_MAX_TOKENS = 6400;
 const MAX_TOKENS_LIMIT = 16000;
+/* Kratki pauze prije ponovnog pokušaja kada je model preopterećen (503). */
+const OVERLOAD_RETRY_DELAYS = [1200, 3000];
 
 class ProviderError extends Error {
   constructor(message, status = 502) {
@@ -68,6 +70,10 @@ function fetchWithTimeout(url, options, timeoutMs = REQUEST_TIMEOUT_MS) {
     opts.signal = AbortSignal.timeout(timeoutMs);
   }
   return fetch(url, opts);
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function stripKey(text, key) {
@@ -128,6 +134,17 @@ function throwUpstream(status, data, raw, key, model) {
     throw new ProviderError(
       `Izabrani model „${model}“ nije dostupan kod provajdera. Promijeni naziv modela u polju „Model“.${suffix}`,
       404
+    );
+  }
+
+  if (
+    status === 503 ||
+    status === 529 ||
+    /high demand|overloaded|over capacity|service unavailable/.test(low)
+  ) {
+    throw new ProviderError(
+      `AI provajder je trenutno preopterećen (${status} — velika potražnja za modelom). Sačekaj malo i pokušaj ponovo ili izaberi drugi model/provajder.${suffix}`,
+      503
     );
   }
 
@@ -538,7 +555,7 @@ module.exports = async function handler(req, res) {
     const nTemp = Number(body.temperature);
     const temperature = Number.isFinite(nTemp) ? Math.min(1, Math.max(0, nTemp)) : 0.2;
 
-    const result = await provider.call({
+    const callOpts = {
       key,
       model,
       system,
@@ -546,7 +563,25 @@ module.exports = async function handler(req, res) {
       maxTokens,
       temperature,
       json: body.json !== false,
-    });
+    };
+
+    // Preopterećeni model (503) često proradi nakon par sekundi — pokušaj još 2 puta.
+    const startedAt = Date.now();
+    let result;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        result = await provider.call(callOpts);
+        break;
+      } catch (err) {
+        const overloaded = err instanceof ProviderError && err.status === 503;
+        const delay = OVERLOAD_RETRY_DELAYS[attempt];
+        if (overloaded && delay !== undefined && Date.now() - startedAt < 60000) {
+          await sleep(delay);
+          continue;
+        }
+        throw err;
+      }
+    }
 
     return res.status(200).json({
       ok: true,
