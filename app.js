@@ -430,17 +430,22 @@ JSON mora imati TAČNO ovu strukturu (ključevi istim imenom):
   "obliciRada": ["..."],
   "sredstva": ["..."],
   "korelacija": ["..."],
-  "crtez": {
-    "naslov": "...",
-    "opis": "...",
-    "elementi": [
-      { "tip": "pravougaonik", "x": 8, "y": 8, "w": 26, "h": 12, "boja": "svijetloplava", "ispuna": true, "zaobljen": true },
-      { "tip": "strelica", "x1": 34, "y1": 14, "x2": 46, "y2": 14, "boja": "siva" },
-      { "tip": "tekst", "x": 21, "y": 14, "tekst": "...", "velicina": 2, "bold": true, "poravnanje": "centar" }
-    ]
-  },
   "artikulacija": [
-    { "faza": "...", "trajanje": 5, "nastavnik": ["..."], "ucenik": ["..."] }
+    {
+      "faza": "...",
+      "trajanje": 5,
+      "nastavnik": ["..."],
+      "ucenik": ["..."],
+      "crtez": {
+        "naslov": "...",
+        "opis": "...",
+        "elementi": [
+          { "tip": "pravougaonik", "x": 8, "y": 8, "w": 26, "h": 12, "boja": "svijetloplava", "ispuna": true, "zaobljen": true },
+          { "tip": "strelica", "x1": 34, "y1": 14, "x2": 46, "y2": 14, "boja": "siva" },
+          { "tip": "tekst", "x": 21, "y": 14, "tekst": "...", "velicina": 2, "bold": true, "poravnanje": "centar" }
+        ]
+      }
+    }
   ],
   "planPloce": {
     "naslov": "...",
@@ -460,12 +465,13 @@ JSON mora imati TAČNO ovu strukturu (ključevi istim imenom):
 PRAVILA (SVA MORAJU BITI ISPUNJENA — priprema mora biti bogata, iscrpna i dugačka, nikako kratka ili sažeta):
 1. ciljevi.obrazovni: 8–10 ishoda učenja; svaki počinje glagolom u infinitivu (npr. „Definisati...“, „Objasniti...“) i ima 10–18 riječi. ciljevi.odgojni: 5–6 stavki. ciljevi.funkcionalni: 5–6 stavki. Svaka stavka mora biti specifična za temu.
 2. kljucniPojmovi: 8–12 pojmova; svaki sa jasnim objašnjenjem od 12–25 riječi (definicija + uloga/značaj pojma).
-3. artikulacija: 7–9 faza koje pokrivaju cijeli čas (uvodna motivacija, najava cilja, više faza obrade, vježbanje/provjera, završni dio). „trajanje“ je cijeli broj minuta, a ZBIR svih trajanja MORA biti tačno ${totalMinutes}. Ako je čas duži od 45 minuta, jasno označi koji je čas (npr. „1. čas — Uvodni dio“).
+3. artikulacija: 7–9 faza (najmanje 7, nikako 6) koje pokrivaju cijeli čas (uvodna motivacija, najava cilja, više faza obrade, vježbanje/provjera, završni dio). „trajanje“ je cijeli broj minuta, a ZBIR svih trajanja MORA biti tačno ${totalMinutes}. Ako je čas duži od 45 minuta, jasno označi koji je čas (npr. „1. čas — Uvodni dio“).
    - „nastavnik“ je niz od 4–7 detaljnih stavki (svaka 1–2 rečenice, ukupno najmanje 90 riječi po fazi): konkretne aktivnosti, objašnjenja, primjeri, pitanja u navodnicima „...“, upute i očekivani odgovori.
    - „ucenik“ je niz od 3–6 stavki (ukupno najmanje 50 riječi po fazi): konkretne aktivnosti učenika, zapažanja, zapisi u bilježnicu, odgovori i rješenja.
+   - Ako nastavnik u fazi objašnjava rad nečega, gradivo, postupak, konstrukciju, shemu ili strukturu, u tu fazu (polje „crtez“) stavi tematski crtež koji to prikazuje — crtež je dio aktivnosti nastavnika, a ne zasebna sekcija. Ukupno 1–2 crteža kroz pripremu (najmanje jedan), svaki u fazi u kojoj nastavnik objašnjava ili demonstrira upravo taj sadržaj. Detaljna pravila crteža su u pravilu 5.
    - Koristi bogat, precizan stručni jezik; navodi konkretne brojeve, formule, primjere i korake postupka — bez opštih fraza.
 4. planPloce: 6–9 cjelina; svaka ima 4–7 kratkih stavki (ključni pojmovi, definicije, formule zapisane običnim tekstom i simbolima, koraci, poređenja). kljucnaPoruka: 1–2 rečenice koje sažimaju suštinu teme.
-5. crtez: OBAVEZNA tematska ilustracija prilagođena nastavnoj jedinici (npr. shema uređaja ili kola, geometrijska konstrukcija, koordinatni graf, presjek, dijagram toka, hemijska veza, biološki crtež, vremenska linija ili simbol teme) sa 12–24 elementa na platnu 100×60 (x: 0–100 lijevo→desno, y: 0–60 odozgo→dolje). Tipovi elemenata: „linija“ i „strelica“ (x1,y1,x2,y2; opciono isprekidana), „putanja“ (tacke: [[x,y],...]; opciono strelica, isprekidana), „krug“ (x,y,r), „elipsa“ (x,y,rx,ry), „pravougaonik“ (x,y,w,h; opciono zaobljen), „poligon“ (tacke: [[x,y],...]), „tekst“ (x,y,tekst,velicina 1–4,bold,poravnanje „lijevo“/„centar“/„desno“). Za oblike možeš dodati „boja“ (plava, svijetloplava, zelena, narandzasta, zlatna, crvena, tamna, siva, bijela), „ispuna“ (true/false) i „debljina“ (0.5–3). Kratki natpisi (2–6 riječi), bez preklapanja, sve unutar platna. Pazi na raspored: svi elementi moraju biti unutar platna sa marginom (x 2–98, y 2–58), natpisi moraju stati unutar oblika i ne smiju se preklapati ni prelaziti linije; veličina 2–3 za glavne natpise; popuni platno smisleno i koristi oznake koje pripadaju zadatoj temi. Provjeri tačnost crteža prije nego zapišeš koordinate. Nacrtaj pravi tematski crtež koji objašnjava suštinu — ne samo prazne kućice ili ukrasni okvir. „opis“ je jedna rečenica ispod crteža.
+5. crtez (unutar aktivnosti nastavnika): OBAVEZNO priloži 1–2 tematska crteža kroz cijelu pripremu (najmanje jedan), svaki kao polje „crtez“ faze u kojoj nastavnik objašnjava ili demonstrira upravo taj sadržaj (npr. kako uređaj radi, shema kola, geometrijska konstrukcija, koordinatni graf, presjek, dijagram toka, hemijska veza, biološki crtež, vremenska linija ili simbol teme) sa 10–20 elemenata na platnu 100×60 (x: 0–100 lijevo→desno, y: 0–60 odozgo→dolje). NE stavljaj crtež kao zasebnu sekciju niti u fazu u kojoj nastavnik ne objašnjava sadržaj koji crtež prikazuje. Tipovi elemenata: „linija“ i „strelica“ (x1,y1,x2,y2; opciono isprekidana), „putanja“ (tacke: [[x,y],...]; opciono strelica, isprekidana), „krug“ (x,y,r), „elipsa“ (x,y,rx,ry), „pravougaonik“ (x,y,w,h; opciono zaobljen), „poligon“ (tacke: [[x,y],...]), „tekst“ (x,y,tekst,velicina 1–4,bold,poravnanje „lijevo“/„centar“/„desno“). Za oblike možeš dodati „boja“ (plava, svijetloplava, zelena, narandzasta, zlatna, crvena, tamna, siva, bijela), „ispuna“ (true/false) i „debljina“ (0.5–3). Kratki natpisi (1–4 riječi), bez preklapanja, sve unutar platna. Pazi na raspored: svi elementi moraju biti unutar platna sa marginom (x 2–98, y 2–58), natpisi moraju u cijelosti stati u oblik u kojem su smješteni (sa 1–2 jedinice margine od ivice) i ne smiju se preklapati ni prelaziti linije; veličina 2 za većinu natpisa, 3 samo za kratke naslove, 1 samo za sitne oznake. Širina natpisa je približno broj znakova × veličina × 0,55 (npr. natpis veličine 2 u kutiji širokoj 30 jedinica može imati najviše ~14 znakova, pa ga skrati ili podijeli u dva reda). Popuni platno smisleno i koristi oznake koje pripadaju zadatoj temi. Provjeri tačnost crteža prije nego zapišeš koordinate. Nacrtaj pravi tematski crtež koji objašnjava suštinu — ne samo prazne kućice ili ukrasni okvir. „opis“ je jedna rečenica ispod crteža.
 6. pitanja: tačno 9 pitanja za radni listić; „bodovi“ su cijeli brojevi veći od 0; ZBIR bodova MORA biti tačno 25. „tip“ je jedan od: „dopuna“, „kratki odgovor“, „tabela“, „račun“, „obrazloženje“ (koristi različite tipove). „odgovor“ je potpuno i precizno rješenje (1–3 rečenice, sa postupkom gdje treba).
 7. domacaZadaca: 3–5 stavki; svaka opisuje konkretan zadatak (šta uraditi, iz čega, kako provjeriti) u 1–2 rečenice.
 8. evaluacija.kriteriji: 5–7 mjerljivih kriterija uspješnosti (npr. „Najmanje 80% učenika može...“). evaluacija.poteskoce: 4–6 parova problem/rješenje (konkretna poteškoća i konkretna nastavna strategija). evaluacija.napomene: 4–6 savjeta za nastavnika (diferencijacija, tempo, sredstva, sigurnost). evaluacija.literatura: 2–4 izvora (udžbenik, zbirka, relevantni online izvor) — bez izmišljenih citata.
@@ -489,11 +495,11 @@ function buildUserPrompt(form, totalMinutes, attempt, lastError) {
   lines.push('');
   lines.push('Obavezni minimumi (poštuj sve):');
   lines.push('- ciljevi.obrazovni 8–10 stavki, odgojni 5–6, funkcionalni 5–6; kljucniPojmovi 8–12 pojmova sa objašnjenjima.');
-  lines.push('- artikulacija: 7–9 faza; zbir trajanja = ' + totalMinutes + ' min; nastavnik 4–7 stavki (najmanje 90 riječi), učenik 3–6 stavki (najmanje 50 riječi) po fazi.');
+  lines.push('- artikulacija: 7–9 faza (najmanje 7, nikako 6); zbir trajanja = ' + totalMinutes + ' min; nastavnik 4–7 stavki (najmanje 90 riječi), učenik 3–6 stavki (najmanje 50 riječi) po fazi.');
   lines.push('- planPloce: 6–9 cjelina sa po 4–7 stavki + kljucnaPoruka.');
   lines.push('- pitanja: tačno 9 pitanja, zbir bodova = 25, različiti tipovi, potpuni odgovori; domacaZadaca 3–5 stavki.');
   lines.push('- evaluacija: kriteriji 5–7, poteskoce 4–6, napomene 4–6, literatura 2–4.');
-  lines.push('- crtez: obavezna tematska ilustracija (12–24 elementa, platno 100×60, x 0–100, y 0–60, kratki natpisi bez preklapanja).');
+  lines.push('- crtez: 1–2 tematska crteža kroz pripremu (najmanje jedan), svaki kao polje „crtez“ u fazi artikulacije gdje nastavnik objašnjava ili demonstrira upravo taj sadržaj (npr. kako nešto radi); 10–20 elemenata, platno 100×60, kratki natpisi bez preklapanja; crtež je dio aktivnosti nastavnika, ne zasebna sekcija.');
   lines.push('');
   lines.push('Vrati isključivo validan JSON objekat po zadatoj strukturi, bez teksta prije ili poslije JSON-a.');
   if (attempt > 1) {
@@ -591,7 +597,7 @@ function asItems(v) {
 }
 
 /* ==========================================================================
-   Ilustracija teme (crtez) — normalizacija vektorskih primitiva
+   Crtež u aktivnosti nastavnika (crtez) — normalizacija vektorskih primitiva
    ========================================================================== */
 
 const SKETCH_COLORS = ['plava', 'svijetloplava', 'zelena', 'narandzasta', 'zlatna', 'crvena', 'tamna', 'siva', 'bijela'];
@@ -782,7 +788,7 @@ function buildFallbackCrtez(planPloce, form) {
   const defaults = ['Definicija', 'Princip rada', 'Primjena', 'Ključni pojmovi'];
   while (labels.length < 4) labels.push(defaults[labels.length]);
   const title = asString((planPloce && planPloce.naslov) || (form && form.tema)) || 'Tema časa';
-  const titleLines = sketchWrap(title, 22, 3);
+  const titleLines = sketchWrap(title, 14, 4);
   const elementi = [];
 
   const boxes = [
@@ -796,12 +802,12 @@ function buildFallbackCrtez(planPloce, form) {
       tip: 'pravougaonik', x: b.x, y: b.y, w: b.w, h: b.h,
       boja: b.color, ispuna: true, debljina: 1.8, zaobljen: true
     });
-    const lines = sketchWrap(b.label, 18, 2);
+    const lines = sketchWrap(b.label, 13, 2);
     lines.forEach((line, i) => {
       elementi.push({
         tip: 'tekst',
         x: b.x + b.w / 2,
-        y: b.y + b.h / 2 - ((lines.length - 1) / 2 - i) * 4.2,
+        y: b.y + b.h / 2 - ((lines.length - 1) / 2 - i) * 4.3,
         tekst: line, velicina: 2, bold: true, boja: 'tamna', poravnanje: 'centar', debljina: 1
       });
     });
@@ -819,7 +825,7 @@ function buildFallbackCrtez(planPloce, form) {
     elementi.push({
       tip: 'tekst',
       x: 50,
-      y: 30 - ((titleLines.length - 1) / 2 - i) * 4.6,
+      y: 30 - ((titleLines.length - 1) / 2 - i) * 4.2,
       tekst: line, velicina: 2, bold: true, boja: 'tamna', poravnanje: 'centar', debljina: 1
     });
   });
@@ -832,11 +838,13 @@ function buildFallbackCrtez(planPloce, form) {
   };
 }
 
-function normalizeCrtez(raw, planPloce, form) {
+/* Normalizuje jedan crtež bez pravljenja rezervnog crteža. */
+function parseCrtez(raw) {
   const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const naslov = asString(r.naslov || r.title).replace(/\s+/g, ' ').slice(0, 90);
   const opis = asString(r.opis || r.description).replace(/\s+/g, ' ').slice(0, 220);
-  const list = Array.isArray(r.elementi) ? r.elementi : (Array.isArray(r.elements) ? r.elements : []);
+  const rawList = r.elementi != null ? r.elementi : (r.elements != null ? r.elements : r.items);
+  const list = Array.isArray(rawList) ? rawList : [];
   const elementi = [];
   let shapes = 0;
   for (const item of list) {
@@ -849,13 +857,89 @@ function normalizeCrtez(raw, planPloce, form) {
   }
   const layoutIssues = elementi.length ? crtezLayoutIssues(elementi) : [];
   if (elementi.length >= 4 && shapes >= 2 && !layoutIssues.length) {
-    return { naslov: naslov || 'Ilustracija teme', opis, elementi, auto: false };
+    return {
+      crtez: { naslov: naslov || 'Crtež uz aktivnost nastavnika', opis, elementi, auto: false },
+      issues: []
+    };
   }
-  const fallback = buildFallbackCrtez(planPloce, form);
-  fallback.razlog = elementi.length
-    ? (layoutIssues.join(', ') || 'crtež nema dovoljno elemenata')
-    : 'crtež nije vratio nijedan ispravan element';
-  return fallback;
+  return {
+    crtez: null,
+    issues: elementi.length
+      ? (layoutIssues.length ? layoutIssues : ['crtež nema dovoljno elemenata'])
+      : ['crtež nije vratio nijedan ispravan element']
+  };
+}
+
+/* Crtež (ili više njih) može biti priložen unutar faze kao „crtez“ ili „crtezi“. */
+function normalizePhaseCrtezi(rawItem) {
+  const fields = rawItem ? [rawItem.crtez, rawItem.crtezi, rawItem.ilustracija, rawItem.illustration, rawItem.slika] : [];
+  const list = [];
+  for (const f of fields) {
+    if (Array.isArray(f)) list.push(...f);
+    else if (f && typeof f === 'object') list.push(f);
+  }
+  const crtezi = [];
+  const issues = [];
+  for (const raw of list) {
+    if (crtezi.length >= 1) break;
+    const parsed = parseCrtez(raw);
+    if (parsed.crtez) crtezi.push(parsed.crtez);
+    else issues.push(...parsed.issues);
+  }
+  return { crtezi, issues };
+}
+
+/* Biramo fazu u kojoj nastavnik najvjerovatnije objašnjava ili demonstrira gradivo
+   (za rezervni crtež i za crteže koji nisu vezani za konkretnu fazu). */
+function pickTeacherActivityPhase(artikulacija) {
+  const list = Array.isArray(artikulacija) ? artikulacija : [];
+  if (!list.length) return 0;
+  const goodFaza = /(obrad|izlag|demonstr|objasnj|upoznav|analiz|konstruk|rjesav|izvodjen|izvod|primjen|vjezb|utvrdj|sadrzaj|nova gradiva)/;
+  const badFaza = /(uvod|motivac|aktualiz|najav|cilj|evalua|provjer|zakljuc|zavrs|domac|odmor|organizac)/;
+  const explainWords = /(objasnj|demonstr|prikaz|pokaz|crta|konstrui|analizir|izvodi|racun|rjesav|opisuj|definira|formulira|zapisuj|shem|nacrt|slik|uporedi|povezuje|tumac)/g;
+  let best = 0;
+  let bestScore = -Infinity;
+  list.forEach((a, i) => {
+    const faza = sketchNorm(a && a.faza);
+    const items = Array.isArray(a && a.nastavnik) ? a.nastavnik : [];
+    const text = sketchNorm(items.join(' '));
+    let score = Math.min(40, text.length / 10);
+    if (goodFaza.test(faza)) score += 30;
+    if (badFaza.test(faza)) score -= 25;
+    const hits = text.match(explainWords);
+    if (hits) score += Math.min(24, hits.length * 4);
+    if (i === 0 || i === list.length - 1) score -= 15;
+    if (i > 0 && i < list.length - 1) score += 4;
+    if (score > bestScore) { bestScore = score; best = i; }
+  });
+  return best;
+}
+
+/* Pronalazi fazu iz opcionog indeksa (1-based) ili naziva. */
+function phaseIndexFromHint(artikulacija, hint) {
+  const h = sketchNorm(hint);
+  if (!h || !Array.isArray(artikulacija)) return -1;
+  const m = h.match(/\d+/);
+  if (m) {
+    const n = parseInt(m[0], 10);
+    if (n >= 1 && n <= artikulacija.length) return n - 1;
+  }
+  for (let i = 0; i < artikulacija.length; i++) {
+    const f = sketchNorm(artikulacija[i].faza);
+    if (f && (f === h || f.includes(h) || h.includes(f))) return i;
+  }
+  return -1;
+}
+
+/* Svi crteži u pripremi, sa nazivom faze u kojoj se prikazuju. */
+function prepSketches(prep) {
+  const out = [];
+  const faze = prep && Array.isArray(prep.artikulacija) ? prep.artikulacija : [];
+  for (const a of faze) {
+    const crtezi = a && Array.isArray(a.crtezi) ? a.crtezi : [];
+    for (const crtez of crtezi) out.push({ faza: a.faza, crtez });
+  }
+  return out;
 }
 
 /* Vektorski prikaz crteža za HTML pregled (bez eksternih biblioteka). */
@@ -863,37 +947,95 @@ const SKETCH_CSS_COLORS = {
   plava: '#004987', svijetloplava: '#2f8fd0', zelena: '#23883f', narandzasta: '#d97706',
   zlatna: '#c8921a', crvena: '#b03030', tamna: '#1f2933', siva: '#6b7280', bijela: '#ffffff'
 };
-const SKETCH_TEXT_SIZES = { 1: 1.9, 2: 2.6, 3: 3.3, 4: 4.0 };
+const SKETCH_TEXT_SIZES = { 1: 2.4, 2: 3.2, 3: 4.0, 4: 4.8 };
 
-/* Gruba procjena rasporeda natpisa: izlaze li iz platna ili se preklapaju. */
+/* Granica za natpise u obliku (u jedinicama platna 100×60). */
+function sketchTextWidth(text, size) {
+  return Array.from(String(text || '')).length * size * 0.55;
+}
+
+/* Provjera rasporeda natpisa: izlaze li iz platna, preklapaju li se, staju li
+   u oblik u kojem su smješteni i prelaze li linije/ivice. */
 function crtezLayoutIssues(elementi) {
   const issues = [];
-  const boxes = [];
+  const texts = [];
   for (const el of elementi) {
     if (!el || el.tip !== 'tekst') continue;
     const size = SKETCH_TEXT_SIZES[el.velicina] || SKETCH_TEXT_SIZES[2];
-    const w = Array.from(String(el.tekst || '')).length * size * 0.55;
+    const w = sketchTextWidth(el.tekst, size);
     const h = size * 1.25;
     let x0 = el.x - w / 2;
     if (el.poravnanje === 'lijevo') x0 = el.x;
     else if (el.poravnanje === 'desno') x0 = el.x - w;
-    const box = { x0, x1: x0 + w, y0: el.y - h / 2, y1: el.y + h / 2 };
+    const box = { el, x0, x1: x0 + w, y0: el.y - h / 2, y1: el.y + h / 2, size };
     if (box.x0 < 0.5 || box.x1 > 99.5 || box.y0 < 0.5 || box.y1 > 59.5) {
       issues.push('natpisi izlaze iz platna');
     }
-    boxes.push(box);
+    texts.push(box);
   }
-  let overlap = false;
-  for (let i = 0; i < boxes.length && !overlap; i++) {
-    for (let j = i + 1; j < boxes.length; j++) {
-      const a = boxes[i];
-      const b = boxes[j];
-      const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
-      const oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
-      if (ox > 1 && oy > 0.6) {
-        issues.push('natpisi se preklapaju');
-        overlap = true;
-        break;
+
+  const overlap = (a, b) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.5 &&
+    Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.4;
+  for (let i = 0; i < texts.length; i++) {
+    for (let j = i + 1; j < texts.length; j++) {
+      if (overlap(texts[i], texts[j])) { issues.push('natpisi se preklapaju'); i = texts.length; break; }
+    }
+  }
+
+  const pad = 0.5;
+  const segHitsBox = (x1, y1, x2, y2, b) => {
+    const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+    const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+    // Brzo odbacivanje
+    if (maxX < b.x0 - pad || minX > b.x1 + pad || maxY < b.y0 - pad || minY > b.y1 + pad) return false;
+    const rx0 = b.x0 - pad, rx1 = b.x1 + pad, ry0 = b.y0 - pad, ry1 = b.y1 + pad;
+    const dx = x2 - x1, dy = y2 - y1;
+    // Liang–Barsky clipping
+    let t0 = 0, t1 = 1;
+    const p = [-dx, dx, -dy, dy];
+    const q = [x1 - rx0, rx1 - x1, y1 - ry0, ry1 - y1];
+    for (let k = 0; k < 4; k++) {
+      if (p[k] === 0) { if (q[k] < 0) return false; continue; }
+      const r = q[k] / p[k];
+      if (p[k] < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+      else { if (r < t0) return false; if (r < t1) t1 = r; }
+    }
+    return t0 <= t1;
+  };
+
+  for (const t of texts) {
+    const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2;
+    for (const el of elementi) {
+      if (!el || el.tip === 'tekst') continue;
+      if (el.tip === 'pravougaonik') {
+        const rx0 = el.x, ry0 = el.y, rx1 = el.x + el.w, ry1 = el.y + el.h;
+        const inside = t.x0 >= rx0 + 0.6 && t.x1 <= rx1 - 0.6 && t.y0 >= ry0 + 0.6 && t.y1 <= ry1 - 0.6;
+        const hits = t.x0 < rx1 && t.x1 > rx0 && t.y0 < ry1 && t.y1 > ry0;
+        if (hits && !inside && cx > rx0 - 1 && cx < rx1 + 1 && cy > ry0 - 1 && cy < ry1 + 1) {
+          issues.push('natpis ne staje u oblik');
+        }
+      } else if (el.tip === 'krug' || el.tip === 'elipsa') {
+        const rx = el.tip === 'krug' ? el.r : el.rx;
+        const ry = el.tip === 'krug' ? el.r : el.ry;
+        const dx = (cx - el.x) / (rx || 1), dy = (cy - el.y) / (ry || 1);
+        if (dx * dx + dy * dy <= 1) {
+          const corners = [[t.x0, t.y0], [t.x1, t.y0], [t.x0, t.y1], [t.x1, t.y1]];
+          const fits = corners.every(([px, py]) => {
+            const ux = (px - el.x) / (rx || 1), uy = (py - el.y) / (ry || 1);
+            return ux * ux + uy * uy <= 0.94;
+          });
+          if (!fits) issues.push('natpis ne staje u oblik');
+        }
+      } else if (el.tip === 'linija' || el.tip === 'strelica') {
+        if (segHitsBox(el.x1, el.y1, el.x2, el.y2, t)) issues.push('natpis prelazi liniju');
+      } else if (el.tip === 'putanja' || el.tip === 'poligon') {
+        const pts = Array.isArray(el.tacke) ? el.tacke : [];
+        const n = pts.length;
+        const edges = el.tip === 'poligon' ? n : n - 1;
+        for (let k = 0; k < edges; k++) {
+          const a = pts[k], b = pts[(k + 1) % n];
+          if (a && b && segHitsBox(a[0], a[1], b[0], b[1], t)) { issues.push('natpis prelazi liniju'); break; }
+        }
       }
     }
   }
@@ -936,7 +1078,7 @@ function sketchArrowSvg(x1, y1, x2, y2, boja) {
 function renderCrtezSvg(crtez) {
   if (!crtez || !Array.isArray(crtez.elementi)) return '';
   const e = escapeHtml;
-  const label = e((crtez.naslov || 'Ilustracija teme') + (crtez.opis ? ' — ' + crtez.opis : ''));
+  const label = e((crtez.naslov || 'Crtež uz aktivnost nastavnika') + (crtez.opis ? ' — ' + crtez.opis : ''));
   const parts = [];
   for (const el of crtez.elementi) {
     if (!el || !el.tip) continue;
@@ -1024,17 +1166,20 @@ function normalizePrep(data, form) {
     })
     .filter(Boolean);
 
-  const artikulacija = (Array.isArray(data.artikulacija) ? data.artikulacija : [])
-    .map((item) => {
-      if (!item || typeof item !== 'object') return null;
-      const faza = asString(item.faza);
-      const trajanje = asInt(item.trajanje);
-      const nastavnik = asItems(item.nastavnik);
-      const ucenik = asItems(item.ucenik);
-      if ((!nastavnik.length && !ucenik.length) || trajanje <= 0) return null;
-      return { faza: faza || 'Faza', trajanje, nastavnik, ucenik };
-    })
-    .filter(Boolean);
+  const phaseRecords = [];
+  for (const item of (Array.isArray(data.artikulacija) ? data.artikulacija : [])) {
+    if (!item || typeof item !== 'object') continue;
+    const faza = asString(item.faza);
+    const trajanje = asInt(item.trajanje);
+    const nastavnik = asItems(item.nastavnik);
+    const ucenik = asItems(item.ucenik);
+    if ((!nastavnik.length && !ucenik.length) || trajanje <= 0) continue;
+    phaseRecords.push({
+      phase: { faza: faza || 'Faza', trajanje, nastavnik, ucenik, crtezi: [] },
+      raw: item
+    });
+  }
+  const artikulacija = phaseRecords.map((rec) => rec.phase);
   if (artikulacija.length < 3) throw new Error('Artikulacija časa nije potpuna.');
   const ukupnoTrajanje = artikulacija.reduce((s, a) => s + a.trajanje, 0);
 
@@ -1056,6 +1201,48 @@ function normalizePrep(data, form) {
     cjeline,
     kljucnaPoruka: asString(pp.kljucnaPoruka || pp.poruka || pp.zakljucak || '')
   };
+
+  /* Ilustracije pripadaju aktivnosti nastavnika: svaka je vezana za fazu u kojoj
+     nastavnik objašnjava ili demonstrira sadržaj koji crtež prikazuje. */
+  const MAX_SKETCHES = 2;
+  let totalSketches = 0;
+  const sketchIssues = [];
+  for (const rec of phaseRecords) {
+    const parsed = normalizePhaseCrtezi(rec.raw);
+    rec.phase.crtezi = parsed.crtezi.slice(0, Math.max(0, MAX_SKETCHES - totalSketches));
+    totalSketches += rec.phase.crtezi.length;
+    sketchIssues.push(...parsed.issues);
+  }
+  /* Kompatibilnost sa starijim oblikom gdje je crtež bio na vrhu JSON-a:
+     pridružujemo ga naznačenoj fazi ili fazi u kojoj nastavnik objašnjava gradivo. */
+  const legacySketches = [];
+  for (const key of ['crtez', 'crtezi', 'ilustracija', 'ilustracije', 'illustration']) {
+    const v = data[key];
+    if (Array.isArray(v)) legacySketches.push(...v);
+    else if (v && typeof v === 'object') legacySketches.push(v);
+  }
+  for (const raw of legacySketches) {
+    if (totalSketches >= MAX_SKETCHES) break;
+    const parsed = parseCrtez(raw);
+    if (!parsed.crtez) { sketchIssues.push(...parsed.issues); continue; }
+    const hint = raw && (raw.faza || raw.fazaIndeks || raw.indeks || raw.phase || raw.phaseIndex);
+    let idx = phaseIndexFromHint(artikulacija, hint);
+    if (idx < 0) idx = pickTeacherActivityPhase(artikulacija);
+    if (artikulacija[idx].crtezi.length >= 1) {
+      idx = artikulacija.findIndex((a) => a.crtezi.length < 1);
+      if (idx < 0) break;
+    }
+    artikulacija[idx].crtezi.push(parsed.crtez);
+    totalSketches++;
+  }
+  if (totalSketches === 0) {
+    const idx = pickTeacherActivityPhase(artikulacija);
+    const fallback = buildFallbackCrtez(planPloce, form);
+    fallback.razlog = sketchIssues.length
+      ? Array.from(new Set(sketchIssues)).join(', ')
+      : 'crtež nije priložen ni u jednoj aktivnosti nastavnika';
+    artikulacija[idx].crtezi.push(fallback);
+  }
 
   const pitanja = (Array.isArray(data.pitanja) ? data.pitanja : [])
     .map((item) => {
@@ -1089,7 +1276,6 @@ function normalizePrep(data, form) {
   const legacyNapomene = asString(data.napomene);
   if (!napomene.length && legacyNapomene) napomene.push(legacyNapomene);
   const literatura = asItems(ev.literatura);
-  const crtez = normalizeCrtez(data.crtez || data.ilustracija || data.illustration, planPloce, form);
 
   return {
     ciljevi,
@@ -1098,7 +1284,6 @@ function normalizePrep(data, form) {
     obliciRada: asItems(data.obliciRada),
     sredstva: asItems(data.sredstva),
     korelacija: asItems(data.korelacija),
-    crtez,
     artikulacija,
     planPloce,
     pitanja,
@@ -1120,7 +1305,9 @@ function prepDetailScore(prep) {
   const ev = prep.evaluacija || {};
   score += (ev.kriteriji || []).length + (ev.poteskoce || []).length;
   score += (ev.napomene || []).length + (ev.literatura || []).length;
-  if (prep.crtez && !prep.crtez.auto) score += 10 + Math.min(14, prep.crtez.elementi.length);
+  prepSketches(prep).forEach(({ crtez }) => {
+    if (crtez && !crtez.auto) score += 10 + Math.min(14, crtez.elementi.length);
+  });
   return score;
 }
 
@@ -1152,8 +1339,11 @@ function prepDetailIssues(prep) {
   need('moguće poteškoće', (ev.poteskoce || []).length, 3);
   need('napomene za nastavnika', (ev.napomene || []).length, 3);
   need('literatura', (ev.literatura || []).length, 2);
-  if (!prep.crtez || prep.crtez.auto || prep.crtez.elementi.length < 8) {
-    issues.push('tematska ilustracija (crtež)' + (prep.crtez && prep.crtez.razlog ? ' — ' + prep.crtez.razlog : ''));
+  const sketches = prepSketches(prep);
+  const hasCustomSketch = sketches.some(({ crtez }) => crtez && !crtez.auto && crtez.elementi.length >= 8);
+  if (!hasCustomSketch) {
+    const auto = sketches.find(({ crtez }) => crtez && crtez.auto);
+    issues.push('crtež unutar aktivnosti nastavnika' + (auto && auto.crtez.razlog ? ' — ' + auto.crtez.razlog : ''));
   }
   return issues;
 }
@@ -1176,6 +1366,15 @@ function renderPreview(prep, form) {
   const inlineRow = (label, arr) =>
     '<div class="prep-inline"><b>' + e(label) + '</b> ' +
     (arr && arr.length ? arr.map(e).join(', ') : '—') + '</div>';
+  const figureHtml = (crtez) => {
+    if (!crtez || !Array.isArray(crtez.elementi) || !crtez.elementi.length) return '';
+    return '<figure class="prep-figure prep-figure-inline" data-auto="' + (crtez.auto ? '1' : '0') + '">' +
+      '<div class="prep-figure-head">Ilustracija u aktivnosti nastavnika</div>' +
+      '<div class="prep-figure-canvas">' + renderCrtezSvg(crtez) + '</div>' +
+      '<figcaption><b>' + e(crtez.naslov || 'Crtež') + '</b>' +
+      (crtez.opis ? ' <span>' + e(crtez.opis) + '</span>' : '') + '</figcaption>' +
+      '</figure>';
+  };
 
   const now = new Date();
   const dateStr =
@@ -1226,21 +1425,12 @@ function renderPreview(prep, form) {
       '</tbody></table>';
   }
 
-  html += h3('Ilustracija teme');
-  if (prep.crtez) {
-    html += '<figure class="prep-figure" data-auto="' + (prep.crtez.auto ? '1' : '0') + '">' +
-      '<div class="prep-figure-canvas">' + renderCrtezSvg(prep.crtez) + '</div>' +
-      '<figcaption><b>' + e(prep.crtez.naslov || 'Ilustracija teme') + '</b>' +
-      (prep.crtez.opis ? ' <span>' + e(prep.crtez.opis) + '</span>' : '') + '</figcaption>' +
-      '</figure>';
-  }
-
   html += h3('Artikulacija nastavnog časa (' + prep.ukupnoTrajanje + ' minuta)');
   html += '<table class="prep-table prep-table-art"><colgroup><col style="width:16%"><col style="width:7%"><col style="width:38.5%"><col style="width:38.5%"></colgroup>' +
     '<thead><tr><th>Faza</th><th>Min</th><th>Aktivnost nastavnika</th><th>Aktivnost učenika</th></tr></thead><tbody>' +
     prep.artikulacija.map((a) =>
       '<tr><td class="faza">' + e(a.faza) + '</td><td class="min">' + a.trajanje + '</td><td>' +
-      cellList(a.nastavnik) + '</td><td>' + cellList(a.ucenik) + '</td></tr>'
+      cellList(a.nastavnik) + (a.crtezi || []).map(figureHtml).join('') + '</td><td>' + cellList(a.ucenik) + '</td></tr>'
     ).join('') +
     '</tbody></table>';
 
@@ -1361,6 +1551,11 @@ async function requestPreparedPrep(form, providerId, key, model) {
         temperature: 0.2,
         json: true
       });
+    } catch (err) {
+      /* Ako ponovni poziv ne uspije (npr. TPM limit), zadrži prvi odgovor
+         ako je bio upotrebljiv, umjesto da cijelo generisanje propadne. */
+      if (firstShort) return firstShort;
+      throw err;
     } finally {
       clearTimeout(slowHint);
     }

@@ -185,17 +185,28 @@ function sketchTexNum(v, def) {
 function sketchTexColor(name) {
   return SKETCH_TEX_COLORS[name] || SKETCH_TEX_COLORS.plava;
 }
+/* Veličine natpisa su u jedinicama platna 100×60 (1 jedinica = 0,1 cm u
+   nepovećanoj TikZ slici), pa se tekst skalira zajedno sa crtežom i nikad se
+   ne razlijeva preko oblika kao fiksni \footnotesize. */
+const SKETCH_TEX_TEXT_SIZES = { 1: 2.4, 2: 3.2, 3: 4.0, 4: 4.8 };
+function sketchTexFontPt(units) {
+  return (units * 2.83465).toFixed(1);
+}
 function sketchTexLineWidth(d) {
-  return (0.2 + Math.max(0.5, Math.min(3, Number(d) || 1.5)) * 0.45).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + 'pt';
+  const units = 0.18 + Math.max(0.5, Math.min(3, Number(d) || 1.5)) * 0.16;
+  return (units * 2.83465).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + 'pt';
 }
 
-/* Siguran TikZ crtež iz normalizovanih vektorskih primitiva (kanva 100×60). */
+/* Siguran TikZ crtež iz normalizovanih vektorskih primitiva (kanva 100×60).
+   Slika se crta u jedinicama 0,1 cm (10×6 cm), a u fazi se proporcionalno
+   smanjuje kroz \resizebox na širinu ćelije — tako su oblici i natpisi u
+   istom odnosu kao u SVG pregledu. */
 function buildSketchTikz(sketch) {
   const elements = sketch && Array.isArray(sketch.elementi) ? sketch.elementi : [];
   if (!elements.length) return '';
-  const lines = ['\\begin{tikzpicture}[x=0.0080\\linewidth,y=-0.0080\\linewidth,line cap=round,line join=round]'];
+  const lines = ['\\begin{tikzpicture}[x=0.1cm,y=-0.1cm,line cap=round,line join=round]'];
   lines.push('  \\useasboundingbox (0,0) rectangle (100,60);');
-  const arrowTip = '-{Latex[length=1.7mm,width=1.25mm]}';
+  const arrowTip = '-{Latex[length=2.4mm,width=1.8mm]}';
   const fillOf = (el, color) => {
     if (!el.ispuna) return '';
     return el.boja === 'bijela' ? 'fill=white' : 'fill=' + color + '!18';
@@ -205,7 +216,7 @@ function buildSketchTikz(sketch) {
     const fill = fillOf(el, color);
     if (fill) opts.push(fill);
     if (el.isprekidana) opts.push('dashed');
-    if (el.zaobljen) opts.push('rounded corners=1.2mm');
+    if (el.zaobljen) opts.push('rounded corners=1.6mm');
     if (extra) opts.push(extra);
     return opts.join(', ');
   };
@@ -257,9 +268,12 @@ function buildSketchTikz(sketch) {
       const label = texText(el.tekst || '');
       if (!label) continue;
       const anchor = el.poravnanje === 'lijevo' ? 'west' : el.poravnanje === 'desno' ? 'east' : 'center';
-      const size = ['\\scriptsize', '\\footnotesize', '\\small', '\\normalsize'][Math.max(1, Math.min(4, Math.round(Number(el.velicina) || 2))) - 1];
-      lines.push('  \\node[anchor=' + anchor + ', inner sep=1pt] at (' + sketchTexNum(el.x, 50) + ',' + sketchTexNum(el.y, 30) +
-        ') {\\color{' + color + '}' + size + (el.bold ? '\\bfseries' : '') + ' ' + label + '};');
+      const sizeIdx = Math.max(1, Math.min(4, Math.round(Number(el.velicina) || 2)));
+      const units = SKETCH_TEX_TEXT_SIZES[sizeIdx];
+      const fpt = sketchTexFontPt(units);
+      const lpt = sketchTexFontPt(units * 1.2);
+      lines.push('  \\node[anchor=' + anchor + ', inner sep=0.4pt] at (' + sketchTexNum(el.x, 50) + ',' + sketchTexNum(el.y, 30) +
+        ') {\\color{' + color + '}\\fontsize{' + fpt + 'pt}{' + lpt + 'pt}\\selectfont' + (el.bold ? '\\bfseries' : '') + ' ' + label + '};');
     }
   }
   lines.push('\\end{tikzpicture}');
@@ -336,50 +350,51 @@ ${termRows}
 \normalsize`
     : '';
 
-  const sketch = prep.crtez && Array.isArray(prep.crtez.elementi) ? prep.crtez : null;
-  const sketchTikz = sketch ? buildSketchTikz(sketch) : '';
-  const illustrationSection = sketch && sketchTikz
-    ? String.raw`
-
-% ==================== ILUSTRACIJA TEME ====================
-\Needspace{22\baselineskip}
-\normalsize
-\section{Ilustracija teme}
-
-\begin{tcolorbox}[colback=white, colframe=primaryblue, boxrule=1pt, arc=3pt, left=4pt, right=4pt, top=6pt, bottom=6pt, title={\faLightbulb\ ILUSTRACIJA TEME — ${texText(sketch.naslov || 'Ilustracija teme')}}, fonttitle=\bfseries\small, breakable]
-\centering
-${sketchTikz}
-${sketch.opis ? '\\par\\vspace{3pt}{\\footnotesize\\itshape ' + texText(sketch.opis) + '}' : ''}
-\end{tcolorbox}
-\normalsize`
-    : '';
+  /* Crtež se crta unutar ćelije „AKTIVNOST NASTAVNIKA“ u fazi u kojoj nastavnik
+     objašnjava ili demonstrira prikazani sadržaj (nikako kao zasebna sekcija). */
+  const phaseIllustration = (sketch) => {
+    if (!sketch || !Array.isArray(sketch.elementi) || !sketch.elementi.length) return '';
+    const sketchTikz = buildSketchTikz(sketch);
+    if (!sketchTikz) return '';
+    /* Bez minipage/fcolorbox unutar ćelije tabele: obični paragrafi i rule
+       obezbjeđuju da tabela tačno izračuna visinu reda i ne siječe natpis. */
+    return String.raw`
+\par\vspace{5pt}
+\noindent{\color{primaryblue!45}\rule{\linewidth}{0.6pt}}\par
+\vspace{2pt}
+{\centering\scriptsize\bfseries\color{primaryblue}\faLightbulb\ ILUSTRACIJA U AKTIVNOSTI NASTAVNIKA\par}
+{\centering\scriptsize\bfseries ${texText(sketch.naslov || 'Crtež')}\par}
+\vspace{2pt}
+\noindent\makebox[\linewidth][c]{\resizebox{0.90\linewidth}{!}{${sketchTikz}}}\par
+${sketch.opis ? '\\vspace{1pt}{\\scriptsize\\itshape ' + texText(sketch.opis) + '\\par}\n' : ''}\vspace{1pt}
+\noindent{\color{primaryblue!45}\rule{\linewidth}{0.6pt}}\par
+\vspace{2pt}`;
+  };
 
   const scheduleRows = prep.artikulacija
     .map((a, i) => texEndRow([String(i + 1), texText(a.faza), a.trajanje + ' min']) + '\n    \\hline')
     .join('\n');
 
+  /* Cijela faza (naslov + tabela + eventualna ilustracija) je jedan neprelomljiv
+     blok, pa naslov faze nikad ne ostane sam na dnu stranice, a red tabele se
+     uvijek ispravno izmjeri i uokviri oko ilustracije. */
   const artSections = prep.artikulacija
     .map((a) => String.raw`
-\Needspace{14\baselineskip}
+\noindent\begin{minipage}{\linewidth}
 \subsection{${texText(a.faza)} (${a.trajanje} min)}
 \renewcommand{\arraystretch}{1.3}
 \small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{7.9cm}|>{\raggedright\arraybackslash}p{7.9cm}|}
+\noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
     \hline
     \rowcolor{primaryblue}
     \textcolor{white}{\textbf{AKTIVNOST NASTAVNIKA}} & \textcolor{white}{\textbf{AKTIVNOST UČENIKA}} \\
     \hline
-    \endfirsthead
+    ${cellList(a.nastavnik)}${(a.crtezi || []).map(phaseIllustration).join('')} & ${cellList(a.ucenik)} \\
     \hline
-    \rowcolor{primaryblue}
-    \textcolor{white}{\textbf{AKTIVNOST NASTAVNIKA}} & \textcolor{white}{\textbf{AKTIVNOST UČENIKA}} \\
-    \hline
-    \endhead
-    \hline
-    \endfoot
-    ${cellList(a.nastavnik)} & ${cellList(a.ucenik)} \\
-\end{longtable}
+\end{tabularx}
 \normalsize
+\end{minipage}\par
+\vspace{4pt}
 `)
     .join('\n');
 
@@ -719,7 +734,6 @@ ${listItems(prep.ciljevi.funkcionalni)}
 \end{itemize}
 \end{tcolorbox}
 ${termSection}
-${illustrationSection}
 
 % ==================== ARTIKULACIJA ====================
 \Needspace{14\baselineskip}
