@@ -1,0 +1,1101 @@
+'use strict';
+
+/* ==========================================================================
+   Konfiguracija provajdera (besplatni nivoi / besplatni modeli)
+   ========================================================================== */
+
+const PROVIDERS = {
+  gemini: {
+    name: 'Google Gemini',
+    tag: 'Besplatno',
+    env: 'GEMINI_API_KEY',
+    keyUrl: 'https://aistudio.google.com/apikey',
+    keyPlaceholder: 'Zalijepi Gemini API ključ (AIza...)',
+    keyNote: 'Besplatan ključ: aistudio.google.com',
+    models: ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'],
+    modelNote: 'Preporuka: gemini-4-hydrogen (besplatan na Free tieru).'
+  },
+  groq: {
+    name: 'Groq',
+    tag: 'Besplatno',
+    env: 'GROQ_API_KEY',
+    keyUrl: 'https://console.groq.com/keys',
+    keyPlaceholder: 'Zalijepi Groq API ključ (gsk_...)',
+    keyNote: 'Besplatan ključ: console.groq.com',
+    models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b', 'allam-2-7b'],
+    modelNote: 'Preporuka: openai/gpt-oss-120b (besplatan na Groq Cloud).'
+  },
+  openrouter: {
+    name: 'OpenRouter',
+    tag: 'Free modeli',
+    env: 'OPENROUTER_API_KEY',
+    keyUrl: 'https://openrouter.ai/keys',
+    keyPlaceholder: 'Zalijepi OpenRouter ključ (sk-or-v1-...)',
+    keyNote: 'Besplatni su modeli sa sufiksom „:free“',
+    models: [
+      'google/gemma-4-31b-it:free',
+      'google/gemma-4-26b-a4b-it:free',
+      'z-ai/glm-5.3:free',
+      'nvidia/nemotron-3.5-super-vl:free',
+      'liquid/lfm-3-1.7b:free'
+    ],
+    modelNote: 'Koristi modele sa sufiksom „:free“ (besplatni).'
+  },
+  mistral: {
+    name: 'Mistral',
+    tag: 'Besplatan nivo',
+    env: 'MISTRAL_API_KEY',
+    keyUrl: 'https://console.mistral.ai/api-keys',
+    keyPlaceholder: 'Zalijepi Mistral API ključ',
+    keyNote: 'Besplatan ključ: console.mistral.ai',
+    models: ['mistral-medium-latest', 'mistral-small-latest', 'mistral-large-latest', 'ministral-8b-latest'],
+    modelNote: 'Preporuka: mistral-medium-latest.'
+  },
+  cerebras: {
+    name: 'Cerebras',
+    tag: 'Besplatno',
+    env: 'CEREBRAS_API_KEY',
+    keyUrl: 'https://cloud.cerebras.ai',
+    keyPlaceholder: 'Zalijepi Cerebras API ključ (csk-...)',
+    keyNote: 'Besplatan ključ: cloud.cerebras.ai → API Keys',
+    models: ['gpt-oss-120b', 'qwen-3.8-27b', 'inkling-2-small'],
+    modelNote: 'Preporuka: gpt-oss-120b (besplatan na Cerebras Cloud).'
+  }
+};
+
+const PROVIDER_ORDER = ['gemini', 'groq', 'openrouter', 'mistral', 'cerebras'];
+const DEFAULT_PROVIDER = 'gemini';
+const KEY_PREFIX = 'priprema_key_';
+const MODEL_PREFIX = 'priprema_model_';
+const LS_PROVIDER = 'priprema_provider';
+const LS_REMEMBER = 'priprema_remember';
+
+/* ==========================================================================
+   Stanje
+   ========================================================================== */
+
+let currentProvider = DEFAULT_PROVIDER;
+let serverConfigured = {};
+let generatedLatex = '';
+let generatedMeta = { filename: 'priprema', predmet: '', tema: '' };
+let texObjectUrl = null;
+let pdfObjectUrl = null;
+let factTimer = null;
+let factIdx = 0;
+
+function $(id) { return document.getElementById(id); }
+function val(id) { const el = $(id); return el ? String(el.value || '').trim() : ''; }
+function safeGet(k) { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }
+function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+function safeRemove(k) { try { localStorage.removeItem(k); } catch (_) {} }
+
+const FACTS = [
+  '💡 Svaka dobra priprema štedi nastavniku sat vremena planiranja.',
+  '📚 Jasni ciljevi časa povećavaju uspjeh učenika za 30%.',
+  '✏️ Artikulacija časa pomaže nastavniku da ostane u vremenskom okviru.',
+  '🎯 Radni listić kao povratna informacija odmah pokazuje razumijevanje.',
+  '🔬 Plan ploče vizualno strukturira ključne pojmove za učenike.',
+  '⏱️ 45 minuta: 5 uvod + 32 obrada + 8 završni — zlatni omjer.',
+  '🏫 Korelacija predmeta dublje učvršćuje naučeno gradivo.',
+  '📝 Pisana priprema štiti nastavnika i poboljšava kvalitet nastave.'
+];
+
+/* ==========================================================================
+   Čestice, loading, status
+   ========================================================================== */
+
+function initParticles() {
+  const container = $('particles');
+  if (!container) return;
+  const colors = ['rgba(200,146,26,.4)', 'rgba(0,87,168,.3)', 'rgba(241,196,78,.3)', 'rgba(245,240,232,.15)'];
+  for (let i = 0; i < 25; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 6 + 3;
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.animationDuration = (Math.random() * 15 + 8) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    container.appendChild(p);
+  }
+}
+
+function rotateFact() {
+  const el = $('factCard');
+  if (!el) return;
+  el.style.opacity = '0';
+  setTimeout(() => {
+    factIdx = (factIdx + 1) % FACTS.length;
+    el.textContent = FACTS[factIdx];
+    el.style.opacity = '1';
+  }, 350);
+}
+
+function showLoading() {
+  $('loadingOverlay').classList.add('active');
+  $('loadingBar').style.width = '5%';
+  $('loadingStep').textContent = 'Priprema podataka...';
+  factIdx = 0;
+  const fact = $('factCard');
+  fact.textContent = FACTS[0];
+  fact.style.opacity = '1';
+  if (factTimer) clearInterval(factTimer);
+  factTimer = setInterval(rotateFact, 4000);
+}
+
+function hideLoading() {
+  if (factTimer) { clearInterval(factTimer); factTimer = null; }
+  $('loadingBar').style.width = '100%';
+  $('loadingStep').textContent = 'Gotovo!';
+  setTimeout(() => $('loadingOverlay').classList.remove('active'), 500);
+}
+
+function setLoadingPct(pct, msg) {
+  $('loadingBar').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  if (msg) $('loadingStep').textContent = msg;
+}
+
+function setLoading(on) {
+  const btn = $('generateBtn');
+  btn.disabled = on;
+  $('btnSpinner').style.display = on ? 'block' : 'none';
+  $('btnText').textContent = on ? 'Generisanje...' : '✦ Generiši i Kompajliraj Pripremu';
+}
+
+function showStatus(type, msg) {
+  const bar = $('statusBar');
+  bar.className = 'status-bar ' + type;
+  $('statusText').textContent = msg;
+}
+
+/* ==========================================================================
+   Provajderi, ključevi, modeli
+   ========================================================================== */
+
+function renderProviderButtons() {
+  const grid = $('providerGrid');
+  grid.innerHTML = '';
+  PROVIDER_ORDER.forEach((id) => {
+    const p = PROVIDERS[id];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'provider-btn';
+    btn.dataset.provider = id;
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', 'false');
+    btn.innerHTML = escapeHtml(p.name) + '<small>' + escapeHtml(p.tag) + '</small>';
+    btn.addEventListener('click', () => selectProvider(id, true));
+    grid.appendChild(btn);
+  });
+}
+
+function getRemember() {
+  const cb = $('rememberKey');
+  return !cb || cb.checked;
+}
+
+function selectProvider(id, persist) {
+  if (!PROVIDERS[id]) id = DEFAULT_PROVIDER;
+  currentProvider = id;
+  if (persist) safeSet(LS_PROVIDER, id);
+
+  document.querySelectorAll('.provider-btn').forEach((b) => {
+    const active = b.dataset.provider === id;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-checked', active ? 'true' : 'false');
+  });
+
+  const p = PROVIDERS[id];
+  const link = $('keyLink');
+  link.href = p.keyUrl;
+  link.textContent = 'Nabavi besplatan ključ ↗';
+  $('keyNote').textContent = p.keyNote;
+
+  const keyInput = $('apiKey');
+  keyInput.placeholder = p.keyPlaceholder;
+  keyInput.type = 'password';
+  $('keyToggle').textContent = 'Prikaži';
+  keyInput.value = getRemember() ? safeGet(KEY_PREFIX + id) : '';
+
+  renderModelOptions(id, p.models);
+  $('model').value = safeGet(MODEL_PREFIX + id) || p.models[0];
+
+  $('testKeyBtn').disabled = false;
+  setRefreshBusy(false);
+  setTestResult('', '');
+  updateKeyState();
+}
+
+function renderModelOptions(providerId, models) {
+  const dl = $('modelList');
+  dl.innerHTML = models.map((m) => '<option value="' + escapeHtml(m) + '"></option>').join('');
+  const preferred = models[0] || (PROVIDERS[providerId] ? PROVIDERS[providerId].models[0] : '');
+  $('modelHint').textContent = models.length
+    ? 'Preporuka: ' + preferred + ' · ' + models.length + ' ' + (models.length === 1 ? 'model' : 'modela') + ' u listi.'
+    : PROVIDERS[providerId].modelNote;
+}
+
+function setRefreshBusy(busy) {
+  const btn = $('refreshModelsBtn');
+  if (!btn) return;
+  btn.disabled = busy;
+  btn.textContent = busy ? 'Učitavam…' : '↻ Osvježi listu';
+}
+
+function updateKeyState() {
+  const el = $('keyState');
+  const p = PROVIDERS[currentProvider];
+  const hasKey = !!val('apiKey');
+  const hasServer = !!serverConfigured[currentProvider];
+  let cls = 'warn';
+  let html = '';
+
+  if (hasServer) {
+    cls = 'ok';
+    html = hasKey
+      ? '✓ Server ima ugrađen ključ za ' + escapeHtml(p.name) + ', ali koristi se tvoj ključ jer si ga unio. Ključ se ne čuva na serveru.'
+      : '✓ Server ima ugrađen ključ za ' + escapeHtml(p.name) + '. Možeš generisati odmah, bez svog ključa. Ako želiš koristiti svoj, samo ga zalijepi iznad.';
+  } else if (hasKey) {
+    cls = 'info';
+    html = '🔒 Ključ ostaje u tvom pregledniku i šalje se samo preko ovog sajta provajderu ' + escapeHtml(p.name) + '. Ne čuvamo ga na serveru.';
+  } else {
+    cls = 'warn';
+    html = '⚠ Nema ključa. Zalijepi besplatan ' + escapeHtml(p.name) + ' API ključ iznad ili ga nabavi na ' +
+      '<a href="' + escapeHtml(p.keyUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(p.keyUrl.replace(/^https?:\/\//, '')) + '</a>.';
+  }
+
+  el.className = 'key-state ' + cls;
+  el.innerHTML = html;
+}
+
+function setTestResult(msg, cls) {
+  const el = $('testKeyResult');
+  el.textContent = msg || '';
+  el.className = 'test-result' + (cls ? ' ' + cls : '');
+}
+
+async function loadServerStatus() {
+  try {
+    const r = await fetch('/api/generate', { method: 'GET', headers: { Accept: 'application/json' } });
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d && d.configured && typeof d.configured === 'object') {
+      serverConfigured = d.configured;
+      updateKeyState();
+      if (serverConfigured[currentProvider]) refreshModels(currentProvider, val('apiKey'), true);
+    }
+  } catch (_) {
+    /* npr. lokalni statički server bez API rute */
+  }
+}
+
+async function callAI(payload) {
+  let res;
+  try {
+    res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  } catch (_) {
+    throw new Error('Ne mogu da se povežem sa serverom. Provjeri internet konekciju i pokušaj ponovo.');
+  }
+
+  let data = null;
+  try { data = await res.json(); } catch (_) { data = null; }
+
+  if (!res.ok) {
+    if (data && data.error) throw new Error(data.error);
+    if (res.status === 404) {
+      throw new Error('API ruta nije pronađena. Ako testiraš lokalno, pokreni „vercel dev“ umjesto običnog statičkog servera.');
+    }
+    throw new Error('Greška servera (' + res.status + '). Pokušaj ponovo.');
+  }
+  if (!data || typeof data !== 'object') {
+    throw new Error('Server je vratio neočekivan odgovor.');
+  }
+  return data;
+}
+
+async function testKey() {
+  const providerId = currentProvider;
+  const p = PROVIDERS[providerId];
+  const key = val('apiKey');
+  const model = val('model') || p.models[0];
+
+  if (!key && !serverConfigured[providerId]) {
+    setTestResult('Prvo unesi API ključ.', 'err');
+    $('apiKey').focus();
+    return;
+  }
+
+  const btn = $('testKeyBtn');
+  btn.disabled = true;
+  setTestResult('Provjeravam ključ i model...', 'wait');
+
+  try {
+    const data = await callAI({
+      provider: providerId,
+      apiKey: key || undefined,
+      model,
+      system: 'Kratko odgovori, bez objašnjenja.',
+      prompt: 'Odgovori sa OK.',
+      maxTokens: 512,
+      temperature: 0,
+      json: false
+    });
+    if (typeof data.content !== 'string' || !data.content.trim()) {
+      throw new Error('Model nije vratio nikakav odgovor. Provjeri naziv modela.');
+    }
+    if (currentProvider === providerId) {
+      setTestResult('✓ Radi! Model „' + model + '“ je odgovorio.', 'ok');
+      refreshModels(providerId, key, true);
+    }
+  } catch (err) {
+    if (currentProvider === providerId) {
+      setTestResult('✗ ' + (err && err.message ? err.message : String(err)), 'err');
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* Učitava trenutno dostupne modele od provajdera (lista se često mijenja). */
+async function refreshModels(providerId = currentProvider, key = val('apiKey'), silent = false) {
+  const p = PROVIDERS[providerId];
+  if (!p) return null;
+
+  if (!key && !serverConfigured[providerId] && providerId !== 'openrouter') {
+    if (!silent) setTestResult('Prvo unesi API ključ za ' + p.name + ' (ili ga nabavi preko linka iznad).', 'err');
+    return null;
+  }
+
+  if (!silent) {
+    setRefreshBusy(true);
+    setTestResult('Učitavam dostupne modele od provajdera...', 'wait');
+  }
+
+  try {
+    const data = await callAI({ action: 'listModels', provider: providerId, apiKey: key || undefined });
+    const models = Array.isArray(data.models)
+      ? data.models.filter((m) => typeof m === 'string' && m.trim())
+      : [];
+    if (!models.length) throw new Error('Provajder trenutno nije vratio nijedan model.');
+    if (currentProvider !== providerId) return models;
+
+    renderModelOptions(providerId, models);
+    let current = val('model');
+    if (!current || (!silent && !models.includes(current))) {
+      current = models[0];
+      $('model').value = current;
+      safeSet(MODEL_PREFIX + providerId, current);
+    }
+    if (!silent) {
+      setTestResult(
+        '✓ Lista osvježena (' + models.length + ' ' + (models.length === 1 ? 'model' : 'modela') + '). Izabran model: ' + current,
+        'ok'
+      );
+    }
+    return models;
+  } catch (err) {
+    if (!silent && currentProvider === providerId) {
+      setTestResult('✗ ' + (err && err.message ? err.message : String(err)), 'err');
+    }
+    return null;
+  } finally {
+    if (!silent) setRefreshBusy(false);
+  }
+}
+
+/* ==========================================================================
+   Upiti za AI
+   ========================================================================== */
+
+function buildSystemPrompt(totalMinutes) {
+  return `Ti si iskusan nastavnik i stručnjak za didaktiku. Za zadati nastavni čas kreiraš kompletnu pisanu pripremu u JSON formatu.
+
+VAŽNO: Vrati ISKLJUČIVO jedan validan JSON objekat — bez markdowna, bez trostrukih obrnutih apostrofa, bez teksta prije ili poslije JSON-a. Sav tekst piši na bosanskom jeziku (ijekavica). Koristi običan tekst i Unicode simbole (npr. α, Ω, ·, →, ²); NE koristi LaTeX komande, markdown zvjezdice, obrnute apostrofe ni znak $.
+
+JSON mora imati TAČNO ovu strukturu (ključevi istim imenom):
+{
+  "ciljevi": {
+    "obrazovni": ["..."],
+    "odgojni": ["..."],
+    "funkcionalni": ["..."]
+  },
+  "metode": ["..."],
+  "obliciRada": ["..."],
+  "sredstva": ["..."],
+  "korelacija": ["..."],
+  "artikulacija": [
+    { "faza": "Uvodni dio", "trajanje": 5, "nastavnik": "...", "ucenik": "..." }
+  ],
+  "planPloce": {
+    "naslov": "...",
+    "cjeline": [ { "podnaslov": "...", "stavke": ["..."] } ]
+  },
+  "pitanja": [ { "pitanje": "...", "bodovi": 3, "odgovor": "..." } ],
+  "domacaZadaca": ["..."],
+  "napomene": "..."
+}
+
+PRAVILA:
+1. ciljevi.obrazovni: 7–9 ishoda učenja; svaki počinje glagolom u infinitivu (npr. „Definisati...“, „Objasniti...“). ciljevi.odgojni: 4–6 stavki. ciljevi.funkcionalni: 4–6 stavki.
+2. artikulacija: 6–10 faza koje pokrivaju cijeli čas. „trajanje“ je cijeli broj minuta, a ZBIR svih trajanja MORA biti tačno ${totalMinutes}. U „nastavnik“ upiši konkretne aktivnosti, pitanja i primjere; u „ucenik“ konkretne aktivnosti i očekivane odgovore. Ako je čas duži od 45 minuta, jasno označi koji je čas (npr. „1. čas — Uvodni dio“).
+3. planPloce: 3–6 cjelina, svaka sa 3–6 kratkih stavki (ključni pojmovi, definicije, formule zapisane običnim tekstom i simbolima).
+4. pitanja: tačno 9 pitanja za radni listić; „bodovi“ su cijeli brojevi veći od 0; ZBIR bodova MORA biti tačno 25; „odgovor“ je kratko i precizno rješenje.
+5. domacaZadaca: 2–4 stavke. napomene: 1–3 rečenice (korelacija, diferenciranje nastave, literatura).
+6. Sadržaj mora biti stručno tačan, konkretan i prilagođen razredu, tipu časa i broju učenika. Bez izmišljenih citata i bez opštih fraza.`;
+}
+
+function buildUserPrompt(form, totalMinutes, attempt, lastError) {
+  const lines = [
+    'Napravi kompletnu pripremu za nastavni čas na osnovu sljedećih podataka:',
+    '- Škola: ' + (form.skola || '(nije navedeno)'),
+    '- Nastavnik: ' + (form.nastavnik || '(nije navedeno)'),
+    '- Predmet: ' + form.predmet,
+    '- Nastavna jedinica (tema): ' + form.tema,
+    '- Razred: ' + form.razred,
+    '- Broj učenika: ' + form.brojUcenika,
+    '- Tip časa: ' + form.tipCasa,
+    '- Trajanje: ' + casLabel(form.trajanjeCasa) + ' (' + totalMinutes + ' minuta ukupno; 1 čas = 45 minuta)'
+  ];
+  if (form.napomene) lines.push('- Napomene / korelacija / resursi: ' + form.napomene);
+  lines.push('');
+  lines.push('Podsjetnik: zbir trajanja faza = ' + totalMinutes + ' min, tačno 9 pitanja, zbir bodova = 25. Vrati samo validan JSON.');
+  if (attempt > 1) {
+    lines.push('');
+    lines.push('VAŽNO: Prethodni odgovor nije bio prihvaćen (' + (lastError || 'nevalidan JSON') + '). Sada vrati ISKLJUČIVO kompletan validan JSON objekat po zadatoj strukturi, bez ikakvog teksta prije ili poslije.');
+  }
+  return lines.join('\n');
+}
+
+/* ==========================================================================
+   Parsiranje i normalizacija AI odgovora
+   ========================================================================== */
+
+function stripReasoning(text) {
+  return String(text || '')
+    .replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, ' ')
+    .trim();
+}
+
+function extractBalancedObject(s, start) {
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  for (let i = start; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return s.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+
+function tryParseJson(candidate) {
+  try { return JSON.parse(candidate); } catch (_) {}
+  try { return JSON.parse(candidate.replace(/,\s*([}\]])/g, '$1')); } catch (_) {}
+  return null;
+}
+
+function extractJson(text) {
+  let s = stripReasoning(text).trim();
+  s = s.replace(/^```(?:json|JSON)?\s*/, '').replace(/\s*```$/, '').trim();
+  const start = s.indexOf('{');
+  if (start === -1) throw new Error('AI odgovor ne sadrži JSON.');
+
+  const candidates = [];
+  const balanced = extractBalancedObject(s, start);
+  if (balanced) candidates.push(balanced);
+  const end = s.lastIndexOf('}');
+  if (end > start) candidates.push(s.slice(start, end + 1));
+
+  for (const c of candidates) {
+    const parsed = tryParseJson(c);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+  }
+  throw new Error('AI je vratio nevalidan JSON.');
+}
+
+function asString(v) {
+  return typeof v === 'string' ? v.trim() : (v == null ? '' : String(v).trim());
+}
+
+function asStringArray(v) {
+  if (Array.isArray(v)) return v.map(asString).filter(Boolean);
+  if (typeof v === 'string' && v.trim()) return [v.trim()];
+  return [];
+}
+
+function asInt(v) {
+  if (typeof v === 'number' && Number.isFinite(v)) return Math.round(v);
+  const m = String(v == null ? '' : v).replace(',', '.').match(/-?\d+(?:\.\d+)?/);
+  return m ? Math.round(parseFloat(m[0])) : 0;
+}
+
+function normalizePrep(data, form) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Struktura pripreme nije ispravna.');
+  }
+
+  const c = data.ciljevi && typeof data.ciljevi === 'object' ? data.ciljevi : {};
+  const ciljevi = {
+    obrazovni: asStringArray(c.obrazovni),
+    odgojni: asStringArray(c.odgojni),
+    funkcionalni: asStringArray(c.funkcionalni)
+  };
+  if (!ciljevi.obrazovni.length) throw new Error('Nedostaju obrazovni ciljevi.');
+  if (!ciljevi.odgojni.length) ciljevi.odgojni = ['Razvijati pozitivan odnos prema predmetu i učenju.'];
+  if (!ciljevi.funkcionalni.length) ciljevi.funkcionalni = ['Primijeniti stečena znanja u novim situacijama.'];
+
+  const artikulacija = (Array.isArray(data.artikulacija) ? data.artikulacija : [])
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const faza = asString(item.faza);
+      const trajanje = asInt(item.trajanje);
+      const nastavnik = asString(item.nastavnik);
+      const ucenik = asString(item.ucenik);
+      if ((!nastavnik && !ucenik) || trajanje <= 0) return null;
+      return { faza: faza || 'Faza', trajanje, nastavnik, ucenik };
+    })
+    .filter(Boolean);
+  if (artikulacija.length < 3) throw new Error('Artikulacija časa nije potpuna.');
+  const ukupnoTrajanje = artikulacija.reduce((s, a) => s + a.trajanje, 0);
+
+  const rawPlan = data.planPloce;
+  const pp = rawPlan && typeof rawPlan === 'object' && !Array.isArray(rawPlan) ? rawPlan : {};
+  const rawCjeline = Array.isArray(pp.cjeline) ? pp.cjeline : (Array.isArray(rawPlan) ? rawPlan : []);
+  const cjeline = rawCjeline
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const podnaslov = asString(item.podnaslov || item.naslov);
+      const stavke = asStringArray(item.stavke);
+      if (!podnaslov && !stavke.length) return null;
+      return { podnaslov: podnaslov || 'Cjelina', stavke };
+    })
+    .filter(Boolean);
+  if (!cjeline.length) throw new Error('Nedostaje plan ploče.');
+  const planPloce = { naslov: asString(pp.naslov) || form.tema, cjeline };
+
+  const pitanja = (Array.isArray(data.pitanja) ? data.pitanja : [])
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const pitanje = asString(item.pitanje);
+      if (!pitanje) return null;
+      const bodovi = Math.max(1, asInt(item.bodovi) || 1);
+      return { pitanje, bodovi, odgovor: asString(item.odgovor) };
+    })
+    .filter(Boolean);
+  if (pitanja.length < 3) throw new Error('Nedostaju pitanja za radni listić.');
+  const ukupnoBodova = pitanja.reduce((s, q) => s + q.bodovi, 0);
+
+  return {
+    ciljevi,
+    metode: asStringArray(data.metode),
+    obliciRada: asStringArray(data.obliciRada),
+    sredstva: asStringArray(data.sredstva),
+    korelacija: asStringArray(data.korelacija),
+    artikulacija,
+    planPloce,
+    pitanja,
+    domacaZadaca: asStringArray(data.domacaZadaca),
+    napomene: asString(data.napomene),
+    ukupnoTrajanje,
+    ukupnoBodova
+  };
+}
+
+/* ==========================================================================
+   HTML pregled pripreme
+   ========================================================================== */
+
+function renderPreview(prep, form) {
+  const e = escapeHtml;
+  let sectionNo = 0;
+  const h3 = (title) => '<h3>' + (++sectionNo) + '. ' + e(title) + '</h3>';
+  const list = (arr) => '<ul>' +
+    (arr && arr.length ? arr.map((x) => '<li>' + e(x) + '</li>').join('') : '<li>—</li>') +
+    '</ul>';
+  const inlineRow = (label, arr) =>
+    '<div class="prep-inline"><b>' + e(label) + '</b> ' +
+    (arr && arr.length ? arr.map(e).join(', ') : '—') + '</div>';
+
+  const now = new Date();
+  const dateStr =
+    String(now.getDate()).padStart(2, '0') + '. ' +
+    String(now.getMonth() + 1).padStart(2, '0') + '. ' +
+    now.getFullYear() + '.';
+  const metaPairs = [
+    ['Škola', form.skola || '—'],
+    ['Nastavnik', form.nastavnik || '—'],
+    ['Predmet', form.predmet],
+    ['Razred', form.razred],
+    ['Tip časa', form.tipCasa],
+    ['Trajanje', casLabel(form.trajanjeCasa) + ' · ' + prep.ukupnoTrajanje + ' min'],
+    ['Broj učenika', String(form.brojUcenika)],
+    ['Datum', dateStr]
+  ];
+  const metaHtml = metaPairs
+    .map(([k, v]) => '<div><span class="k">' + e(k) + '</span><span>' + e(v) + '</span></div>')
+    .join('');
+
+  let html = '';
+  html += '<div class="prep-kicker">Priprema za nastavni čas</div>';
+  html += '<div class="prep-school">' + e(form.skola || '') + ' · Školska godina ' + e(getSchoolYear()) + '.</div>';
+  html += '<div class="prep-title">Nastavna priprema</div>';
+  html += '<div class="prep-subtitle">' + e(form.tema) + ' — ' + e(form.predmet) + '</div>';
+  html += '<div class="prep-meta">' + metaHtml + '</div>';
+
+  html += h3('Metode, oblici rada i sredstva');
+  html += '<div class="prep-box">' +
+    inlineRow('Metode', prep.metode) +
+    inlineRow('Oblici rada', prep.obliciRada) +
+    inlineRow('Nastavna sredstva', prep.sredstva) +
+    inlineRow('Korelacija', prep.korelacija) +
+    '</div>';
+
+  html += h3('Ciljevi nastavnog časa');
+  html += '<div class="prep-box"><h5>Obrazovni ciljevi</h5>' + list(prep.ciljevi.obrazovni) + '</div>';
+  html += '<div class="prep-box green"><h5>Odgojni ciljevi</h5>' + list(prep.ciljevi.odgojni) + '</div>';
+  html += '<div class="prep-box gold"><h5>Funkcionalni ciljevi</h5>' + list(prep.ciljevi.funkcionalni) + '</div>';
+
+  html += h3('Artikulacija nastavnog časa (' + prep.ukupnoTrajanje + ' minuta)');
+  html += '<table class="prep-table"><colgroup><col style="width:15%"><col style="width:9%"><col style="width:38%"><col style="width:38%"></colgroup>' +
+    '<thead><tr><th>Faza</th><th>Min</th><th>Aktivnost nastavnika</th><th>Aktivnost učenika</th></tr></thead><tbody>' +
+    prep.artikulacija.map((a) =>
+      '<tr><td class="faza">' + e(a.faza) + '</td><td class="min">' + a.trajanje + '</td><td>' +
+      e(a.nastavnik || '—') + '</td><td>' + e(a.ucenik || '—') + '</td></tr>'
+    ).join('') +
+    '</tbody></table>';
+
+  html += h3('Plan ploče');
+  html += '<div class="prep-box"><h5>' + e(prep.planPloce.naslov) + '</h5></div>';
+  html += prep.planPloce.cjeline
+    .map((c) => '<div class="prep-box"><h5>' + e(c.podnaslov) + '</h5>' + list(c.stavke) + '</div>')
+    .join('');
+
+  html += h3('Radni listić — provjera znanja');
+  html += '<table class="prep-table"><colgroup><col style="width:9%"><col style="width:79%"><col style="width:12%"></colgroup>' +
+    '<thead><tr><th>R.B.</th><th>Pitanje</th><th>Bodovi</th></tr></thead><tbody>' +
+    prep.pitanja.map((q, i) =>
+      '<tr><td class="c">' + (i + 1) + '.</td><td>' + e(q.pitanje) + '</td><td class="c">' + q.bodovi + '</td></tr>'
+    ).join('') +
+    '</tbody></table>';
+  html += '<div class="prep-inline"><b>Ukupno bodova</b> ' + prep.ukupnoBodova + '</div>';
+  html += '<div class="prep-answer"><h5 style="font-family:\'DM Mono\',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--green);margin-bottom:6px">Rješenja za nastavnika</h5><ol>' +
+    prep.pitanja.map((q) =>
+      '<li>' + e(q.odgovor || '—') + ' <em>(' + q.bodovi + ' ' + pointsWord(q.bodovi) + ')</em></li>'
+    ).join('') +
+    '</ol></div>';
+
+  if (prep.domacaZadaca.length) {
+    html += h3('Domaća zadaća');
+    html += list(prep.domacaZadaca);
+  }
+  if (prep.napomene) {
+    html += h3('Napomene');
+    html += '<p style="font-size:13.5px">' + e(prep.napomene) + '</p>';
+  }
+
+  html += '<div class="prep-foot"><span>Generisano pomoću priprema.vercel.app</span><span>' + e(generatedMeta.filename || 'priprema') + '</span></div>';
+
+  $('prepPreview').innerHTML = html;
+}
+
+/* ==========================================================================
+   Generisanje
+   ========================================================================== */
+
+function readForm() {
+  return {
+    skola: val('skola'),
+    nastavnik: val('nastavnik'),
+    predmet: val('predmet'),
+    tema: val('tema'),
+    razred: val('razred'),
+    brojUcenika: Math.max(1, Math.min(60, parseInt(val('brojUcenika'), 10) || 19)),
+    tipCasa: val('tipCasa') || 'Obrada novog gradiva',
+    trajanjeCasa: Math.max(1, Math.min(4, parseInt(val('trajanjeCasa'), 10) || 1)),
+    napomene: val('napomene')
+  };
+}
+
+async function requestPreparedPrep(form, providerId, key, model) {
+  const totalMinutes = form.trajanjeCasa * 45;
+  let lastErr = null;
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    if (attempt > 1) setLoadingPct(40, 'Odgovor nije bio ispravan JSON — ponavljam upit...');
+    else setLoadingPct(18, 'Slanje upita modelu ' + model + '...');
+
+    const data = await callAI({
+      provider: providerId,
+      apiKey: key || undefined,
+      model,
+      system: buildSystemPrompt(totalMinutes),
+      prompt: buildUserPrompt(form, totalMinutes, attempt, lastErr ? lastErr.message : ''),
+      maxTokens: 8192,
+      temperature: 0.2,
+      json: true
+    });
+
+    try {
+      if (typeof data.content !== 'string' || !data.content.trim()) {
+        throw new Error('AI nije vratio tekstualni odgovor.');
+      }
+      if (data.finishReason === 'length') {
+        try {
+          return normalizePrep(extractJson(data.content), form);
+        } catch (_) {
+          throw new Error('AI je skratio odgovor zbog ograničenja dužine. Pokušaj ponovo ili izaberi model sa većim izlaznim limitom (npr. gemini-2.5-flash).');
+        }
+      }
+      return normalizePrep(extractJson(data.content), form);
+    } catch (err) {
+      lastErr = err;
+      if (attempt >= 2) throw err;
+      await new Promise((r) => setTimeout(r, 350));
+    }
+  }
+  throw lastErr || new Error('Generisanje nije uspjelo.');
+}
+
+function hideResults() {
+  const sec = $('prepSection');
+  if (sec) sec.classList.remove('visible');
+  $('fallbackBox').style.display = 'none';
+  $('pdfWrap').style.display = 'none';
+  $('prepPreview').innerHTML = '';
+  ['downloadPdfBtn', 'openPdfBtn', 'downloadTex'].forEach((id) => {
+    const el = $(id);
+    el.style.display = 'none';
+    el.href = '#';
+  });
+  $('pdfFrame').src = 'about:blank';
+  if (pdfObjectUrl) { URL.revokeObjectURL(pdfObjectUrl); pdfObjectUrl = null; }
+  if (texObjectUrl) { URL.revokeObjectURL(texObjectUrl); texObjectUrl = null; }
+  generatedLatex = '';
+}
+
+async function generatePriprema() {
+  if ($('generateBtn').disabled) return;
+
+  const form = readForm();
+  const providerId = currentProvider;
+  const key = val('apiKey');
+  const model = val('model') || PROVIDERS[providerId].models[0];
+
+  if (!form.predmet) {
+    showStatus('error', 'Unesi naziv predmeta.');
+    $('predmet').focus();
+    return;
+  }
+  if (!form.tema) {
+    showStatus('error', 'Unesi nastavnu jedinicu (temu).');
+    $('tema').focus();
+    return;
+  }
+  if (!form.razred) {
+    showStatus('error', 'Unesi razred.');
+    $('razred').focus();
+    return;
+  }
+  if (!key && !serverConfigured[providerId]) {
+    showStatus('error', 'Nema API ključa za ' + PROVIDERS[providerId].name + '. Zalijepi besplatan ključ u sekciji „AI provajder i API ključ“ iznad.');
+    $('apiKey').focus();
+    const apiSec = document.querySelector('.api-section');
+    if (apiSec) apiSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  setLoading(true);
+  showStatus('info', 'Generisanje je u toku...');
+  showLoading();
+  hideResults();
+
+  try {
+    setLoadingPct(10, 'Priprema podataka...');
+    const prep = await requestPreparedPrep(form, providerId, key, model);
+
+    setLoadingPct(62, 'Sastavljam LaTeX dokument...');
+    await new Promise((r) => setTimeout(r, 30));
+
+    const latex = buildLatex(prep, form);
+    generatedLatex = latex;
+    const filename = makeFilename(form.predmet, form.tema);
+    generatedMeta = { filename, predmet: form.predmet, tema: form.tema };
+
+    renderPreview(prep, form);
+
+    const texBlob = new Blob([latex], { type: 'text/plain;charset=utf-8' });
+    texObjectUrl = URL.createObjectURL(texBlob);
+    const dlTex = $('downloadTex');
+    dlTex.href = texObjectUrl;
+    dlTex.download = filename + '.tex';
+    dlTex.style.display = 'inline-flex';
+
+    $('pdfWrap').style.display = 'none';
+    $('fallbackBox').style.display = 'none';
+    $('downloadPdfBtn').style.display = 'none';
+    $('openPdfBtn').style.display = 'none';
+    $('prepSection').classList.add('visible');
+    $('prepSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    await compileAndShow(latex, form.predmet, form.tema, filename);
+  } catch (err) {
+    console.error(err);
+    hideLoading();
+    setLoading(false);
+    showStatus('error', 'Greška: ' + (err && err.message ? err.message : String(err)));
+    setTimeout(() => {
+      try { $('statusBar').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+    }, 50);
+  }
+}
+
+/* ==========================================================================
+   PDF kompajliranje (ytotech + TeXLive fallback)
+   ========================================================================== */
+
+function timeoutSignal(ms) {
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms);
+  return c.signal;
+}
+
+async function isPDF(blob) {
+  if (!blob || blob.size < 5) return false;
+  const signature = await blob.slice(0, 5).text();
+  return signature === '%PDF-';
+}
+
+function extractCompileError(text) {
+  try {
+    const data = JSON.parse(text);
+    const detail = data.error || data.message || data.logs || data.description || text;
+    return String(typeof detail === 'object' ? JSON.stringify(detail) : detail).slice(0, 700);
+  } catch (_) {
+    return String(text || '').replace(/\s+/g, ' ').slice(0, 700) || 'kompajler nije vratio detalje';
+  }
+}
+
+async function compileAndShow(latex, predmet, tema, filename) {
+  const errors = [];
+
+  for (const compiler of ['pdflatex', 'xelatex', 'lualatex']) {
+    const attempts = compiler === 'pdflatex' ? 2 : 1;
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      try {
+        setLoadingPct(72, 'Kompajliranje PDF-a (' + compiler + (attempt > 1 ? ' — pokušaj ' + attempt : '') + ')...');
+        const resp = await fetch('https://latex.ytotech.com/builds/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            compiler,
+            resources: [{ main: true, content: latex }]
+          }),
+          signal: timeoutSignal(90000)
+        });
+        const contentType = resp.headers.get('content-type') || '';
+        const resultBlob = await resp.blob();
+        if (resp.ok && contentType.toLowerCase().includes('pdf') && await isPDF(resultBlob)) {
+          showPDF(resultBlob, filename, predmet, tema);
+          return;
+        }
+        const responseText = await resultBlob.text();
+        const detail = responseText ? extractCompileError(responseText) : 'HTTP ' + resp.status;
+        errors.push(compiler + ': ' + detail);
+        if (attempt < attempts && resp.status !== 400 && resp.status !== 422) {
+          await new Promise((r) => setTimeout(r, 1200));
+          continue;
+        }
+        break;
+      } catch (err) {
+        errors.push(compiler + ': ' + (err && err.message ? err.message : String(err)));
+        if (attempt < attempts) {
+          await new Promise((r) => setTimeout(r, 1200));
+          continue;
+        }
+        break;
+      }
+    }
+  }
+
+  // Rezervni kompajler: TeXLive.net
+  try {
+    setLoadingPct(84, 'Kompajliranje — TeXLive.net...');
+    const fd = new FormData();
+    fd.append('filecontents[]', latex);
+    fd.append('filename[]', 'document.tex');
+    fd.append('engine', 'pdflatex');
+    fd.append('return', 'pdf');
+    const resp2 = await fetch('https://texlive.net/cgi-bin/latexcgi', {
+      method: 'POST',
+      body: fd,
+      signal: timeoutSignal(90000)
+    });
+    const blob2 = await resp2.blob();
+    const ct2 = resp2.headers.get('content-type') || '';
+    if (resp2.ok && ct2.toLowerCase().includes('pdf') && await isPDF(blob2)) {
+      showPDF(blob2, filename, predmet, tema);
+      return;
+    }
+    const txt = await blob2.text();
+    errors.push('TeXLive: ' + (extractCompileError(txt) || 'HTTP ' + resp2.status));
+  } catch (e2) {
+    errors.push('TeXLive: ' + (e2 && e2.message ? e2.message : String(e2)));
+  }
+
+  setLoadingPct(100, 'Priprema je spremna, ali PDF nije napravljen.');
+  setTimeout(() => {
+    hideLoading();
+    setLoading(false);
+    showFallbackUI(filename, predmet, tema, errors);
+    showStatus('error', 'PDF kompajliranje nije uspjelo, ali pregled i .tex fajl su spremni ispod.');
+  }, 400);
+}
+
+function showPDF(blob, filename, predmet, tema) {
+  if (pdfObjectUrl) URL.revokeObjectURL(pdfObjectUrl);
+  pdfObjectUrl = URL.createObjectURL(blob);
+
+  $('pdfFrame').src = pdfObjectUrl;
+  $('pdfFilename').textContent = filename + '.pdf';
+
+  const dlPdf = $('downloadPdfBtn');
+  dlPdf.href = pdfObjectUrl;
+  dlPdf.download = filename + '.pdf';
+  dlPdf.style.display = 'inline-flex';
+
+  const openBtn = $('openPdfBtn');
+  openBtn.href = pdfObjectUrl;
+  openBtn.style.display = 'inline-flex';
+
+  $('fallbackBox').style.display = 'none';
+  $('pdfWrap').style.display = 'block';
+  $('prepSection').classList.add('visible');
+
+  setLoadingPct(100, 'Gotovo!');
+  setTimeout(() => {
+    hideLoading();
+    setLoading(false);
+    showStatus('success', '✓ Priprema je generisana! Predmet: ' + predmet + ' — Tema: ' + tema + '. PDF je spreman za preuzimanje.');
+    try { $('pdfWrap').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+  }, 500);
+}
+
+function showFallbackUI(filename, predmet, tema, errors) {
+  $('pdfWrap').style.display = 'none';
+  $('downloadPdfBtn').style.display = 'none';
+  $('openPdfBtn').style.display = 'none';
+  $('compileErrorText').textContent = errors && errors.length
+    ? errors.join(' | ').slice(0, 1500)
+    : 'Online kompajler nije vratio PDF. Pokušaj ponovo za nekoliko trenutaka.';
+  $('fallbackBox').style.display = 'block';
+  $('prepSection').classList.add('visible');
+  try { $('prepSection').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+}
+
+function openOverleaf() {
+  if (!generatedLatex) return;
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = 'https://www.overleaf.com/docs';
+  form.target = '_blank';
+  const snip = document.createElement('input');
+  snip.type = 'hidden';
+  snip.name = 'snip';
+  snip.value = generatedLatex;
+  form.appendChild(snip);
+  const name = document.createElement('input');
+  name.type = 'hidden';
+  name.name = 'snip_name';
+  name.value = (generatedMeta.filename || 'priprema') + '.tex';
+  form.appendChild(name);
+  document.body.appendChild(form);
+  form.submit();
+  document.body.removeChild(form);
+}
+
+/* ==========================================================================
+   Inicijalizacija
+   ========================================================================== */
+
+function bindEvents() {
+  $('apiKey').addEventListener('input', () => {
+    const key = val('apiKey');
+    if (getRemember()) {
+      if (key) safeSet(KEY_PREFIX + currentProvider, key);
+      else safeRemove(KEY_PREFIX + currentProvider);
+    }
+    setTestResult('', '');
+    updateKeyState();
+  });
+
+  $('rememberKey').addEventListener('change', () => {
+    if (getRemember()) {
+      safeSet(LS_REMEMBER, '1');
+      const key = val('apiKey');
+      if (key) safeSet(KEY_PREFIX + currentProvider, key);
+    } else {
+      safeSet(LS_REMEMBER, '0');
+      PROVIDER_ORDER.forEach((id) => safeRemove(KEY_PREFIX + id));
+    }
+    updateKeyState();
+  });
+
+  $('clearKeyBtn').addEventListener('click', () => {
+    safeRemove(KEY_PREFIX + currentProvider);
+    $('apiKey').value = '';
+    updateKeyState();
+    setTestResult('Ključ je obrisan iz ovog preglednika.', 'ok');
+  });
+
+  $('keyToggle').addEventListener('click', () => {
+    const input = $('apiKey');
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    $('keyToggle').textContent = show ? 'Sakrij' : 'Prikaži';
+  });
+
+  $('model').addEventListener('input', () => {
+    const m = val('model');
+    if (m) safeSet(MODEL_PREFIX + currentProvider, m);
+    else safeRemove(MODEL_PREFIX + currentProvider);
+    setTestResult('', '');
+  });
+
+  $('testKeyBtn').addEventListener('click', testKey);
+  $('refreshModelsBtn').addEventListener('click', () => refreshModels());
+  $('generateBtn').addEventListener('click', generatePriprema);
+  $('overleafBtn').addEventListener('click', openOverleaf);
+}
+
+function initApp() {
+  initParticles();
+  renderProviderButtons();
+  $('rememberKey').checked = safeGet(LS_REMEMBER) !== '0';
+  const savedProvider = safeGet(LS_PROVIDER);
+  currentProvider = PROVIDERS[savedProvider] ? savedProvider : DEFAULT_PROVIDER;
+  selectProvider(currentProvider, false);
+  bindEvents();
+  loadServerStatus();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}

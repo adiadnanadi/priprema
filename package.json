@@ -1,0 +1,9 @@
+{
+  "name": "priprema",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Priprema — generator nastavnih priprema sa podrškom za besplatne AI provajdere (Gemini, Groq, OpenRouter, Mistral, Cerebras).",
+  "scripts": {
+    "dev": "vercel dev"
+  }
+}

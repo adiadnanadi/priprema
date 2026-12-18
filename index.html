@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Priprema — Generator Nastavnih Priprema</title>
+<meta name="description" content="Generator nastavnih priprema uz podršku za besplatne AI provajdere: Google Gemini, Groq, OpenRouter, Mistral i Cerebras. Unesi svoj API ključ i generiši pripremu u LaTeX-u i PDF-u.">
+<meta name="theme-color" content="#0f0f14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23003a70'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='36' font-weight='bold' text-anchor='middle' fill='%23f1c94e'%3EP%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- Floating particles -->
+<div class="particles" id="particles"></div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite">
+  <div class="loading-orb">
+    <div class="orb-ring"></div>
+    <div class="orb-ring"></div>
+    <div class="orb-ring"></div>
+    <div class="orb-center"></div>
+  </div>
+  <div class="loading-title">Generisanje pripreme</div>
+  <div class="loading-step" id="loadingStep">Inicijalizacija...</div>
+  <div class="loading-progress">
+    <div class="loading-bar" id="loadingBar"></div>
+  </div>
+  <div class="loading-facts">
+    <div class="fact-card" id="factCard">💡 Svaka dobra priprema štedi nastavniku sat vremena planiranja.</div>
+  </div>
+</div>
+
+<div class="page-wrap">
+  <header>
+    <div class="header-eyebrow">⸻ Generator Nastavnih Priprema ⸻</div>
+    <h1>Priprema za<br><span>Nastavni Čas</span></h1>
+    <p class="header-sub">autor: Adnan Sahanic</p>
+  </header>
+
+  <div class="card">
+    <div class="card-inner">
+
+      <!-- ===== AI PROVIDER + KEY ===== -->
+      <div class="api-section">
+        <div class="section-label">AI provajder i API ključ</div>
+
+        <div class="provider-grid" id="providerGrid" role="radiogroup" aria-label="Izaberi AI provajdera"></div>
+
+        <div class="field-group key-row">
+          <div class="field">
+            <label for="apiKey">API ključ</label>
+            <div class="key-wrap">
+              <input type="password" id="apiKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Zalijepi API ključ...">
+              <button type="button" class="key-toggle" id="keyToggle" aria-label="Prikaži ili sakrij API ključ">Prikaži</button>
+            </div>
+            <div class="api-hint" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <a id="keyLink" href="#" target="_blank" rel="noopener noreferrer">Nabavi besplatan ključ ↗</a>
+              <span id="keyNote"></span>
+            </div>
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label for="model">Model <span class="label-soft">(možeš promijeniti)</span></label>
+              <button type="button" class="link-btn" id="refreshModelsBtn" title="Učitaj trenutno dostupne modele od provajdera">↻ Osvježi listu</button>
+            </div>
+            <input type="text" id="model" list="modelList" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="npr. gemini-4-hydrogen">
+            <datalist id="modelList"></datalist>
+            <div class="api-hint" id="modelHint">Preporučeni modeli za izabranog provajdera.</div>
+          </div>
+        </div>
+
+        <div class="key-meta">
+          <label class="check" for="rememberKey"><input type="checkbox" id="rememberKey" checked> Zapamti ključ u ovom pregledniku</label>
+          <button type="button" class="link-btn" id="clearKeyBtn">Obriši sačuvani ključ</button>
+        </div>
+
+        <div class="test-row">
+          <button type="button" class="btn-mini" id="testKeyBtn">Provjeri ključ</button>
+          <span class="test-result" id="testKeyResult" aria-live="polite"></span>
+        </div>
+
+        <div class="key-state info" id="keyState"></div>
+      </div>
+
+      <!-- ===== SCHOOL + TEACHER ===== -->
+      <div class="section-label">Škola i nastavnik</div>
+      <div class="field-group" style="margin-bottom:22px">
+        <div class="field">
+          <label for="skola">Škola</label>
+          <input type="text" id="skola" value="Elektrotehnička škola Tuzla" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="nastavnik">Nastavnik (ime, titula)</label>
+          <input type="text" id="nastavnik" value="Adnan Sahanić, dipl. ing. el. teh." autocomplete="off">
+        </div>
+      </div>
+
+      <!-- ===== LESSON DATA ===== -->
+      <div class="section-label">Podaci o nastavnom času</div>
+      <div class="field-group" style="margin-bottom:22px">
+        <div class="field">
+          <label for="predmet">Predmet</label>
+          <input type="text" id="predmet" placeholder="npr. Elektronika, Fizika, Matematika...">
+        </div>
+        <div class="field">
+          <label for="tema">Nastavna jedinica (tema)</label>
+          <input type="text" id="tema" placeholder="npr. Kirchhoffovi zakoni">
+        </div>
+      </div>
+
+      <div class="field-group quad" style="margin-bottom:22px">
+        <div class="field">
+          <label for="razred">Razred</label>
+          <input type="text" id="razred" placeholder="npr. Treći (III)">
+        </div>
+        <div class="field">
+          <label for="brojUcenika">Broj učenika</label>
+          <input type="number" id="brojUcenika" value="19" min="1" max="60">
+        </div>
+        <div class="field">
+          <label for="tipCasa">Tip časa</label>
+          <select id="tipCasa">
+            <option value="Obrada novog gradiva">Obrada novog gradiva</option>
+            <option value="Ponavljanje i utvrđivanje">Ponavljanje i utvrđivanje</option>
+            <option value="Vježba">Vježba</option>
+            <option value="Provjera znanja">Provjera znanja</option>
+            <option value="Kombinirani čas">Kombinirani čas</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="trajanjeCasa">Trajanje (broj časova)</label>
+          <select id="trajanjeCasa">
+            <option value="1" selected>1 čas (45 minuta)</option>
+            <option value="2">2 časa (90 minuta)</option>
+            <option value="3">3 časa (135 minuta)</option>
+            <option value="4">4 časa (180 minuta)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-label">Dodatne napomene (opciono)</div>
+      <div class="field-group full" style="margin-bottom:30px">
+        <div class="field">
+          <label for="napomene">Napomene / korelacija / resursi</label>
+          <textarea id="napomene" placeholder="npr. Korelacija sa Osnovama elektrotehnike; učenici sa teškoćama dobijaju dodatni primjer..."></textarea>
+        </div>
+      </div>
+
+      <button type="button" class="btn-generate" id="generateBtn">
+        <span class="btn-text" id="btnText">✦ Generiši i Kompajliraj Pripremu</span>
+        <div class="spinner" id="btnSpinner"></div>
+      </button>
+
+      <div class="status-bar" id="statusBar" role="status" aria-live="polite">
+        <div class="status-dot"></div>
+        <span id="statusText"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RESULT ===== -->
+  <section class="pdf-section" id="prepSection" aria-label="Generisana priprema">
+    <div class="ornament">✦ ✦ ✦</div>
+    <div class="pdf-header">
+      <div class="pdf-title">Nastavna Priprema</div>
+      <div class="pdf-actions">
+        <a class="btn-dl btn-dl-outline" id="downloadTex" href="#" download="priprema.tex" style="display:none">↓ Skini .tex</a>
+        <a class="btn-dl btn-dl-outline" id="openPdfBtn" href="#" target="_blank" rel="noopener" style="display:none">↗ Otvori PDF</a>
+        <a class="btn-dl btn-dl-green" id="downloadPdfBtn" href="#" download="priprema.pdf" style="display:none">⬇ Skini PDF</a>
+      </div>
+    </div>
+
+    <div class="fallback-box" id="fallbackBox">
+      <h3>PDF trenutno nije mogao biti napravljen</h3>
+      <p id="compileErrorText">Online kompajler nije vratio PDF. Priprema je i dalje dostupna ispod kao pregled i .tex fajl.</p>
+      <p style="font-size:13px;opacity:.75">Možeš preuzeti .tex (dugme gore) ili ga otvoriti u Overleafu:</p>
+      <button type="button" class="btn-overleaf" id="overleafBtn">⚡ Otvori LaTeX u Overleafu</button>
+    </div>
+
+    <div class="pdf-wrap" id="pdfWrap" style="display:none">
+      <div class="pdf-topbar">
+        <div class="pdf-dot" style="background:#ff5f57"></div>
+        <div class="pdf-dot" style="background:#febc2e"></div>
+        <div class="pdf-dot" style="background:#28c840"></div>
+        <span class="pdf-filename" id="pdfFilename">priprema.pdf</span>
+      </div>
+      <iframe id="pdfFrame" title="PDF pregled pripreme"></iframe>
+    </div>
+
+    <div class="prep-preview" id="prepPreview"></div>
+  </section>
+</div>
+
+<script src="latex.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
