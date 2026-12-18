@@ -781,7 +781,7 @@ function buildFallbackCrtez(planPloce, form) {
   const cjeline = planPloce && Array.isArray(planPloce.cjeline) ? planPloce.cjeline : [];
   const labels = [];
   for (const c of cjeline) {
-    const s = asString(c && c.podnaslov).slice(0, 30);
+    const s = asString(c && c.podnaslov);
     if (s && !labels.includes(s)) labels.push(s);
     if (labels.length === 4) break;
   }
@@ -792,22 +792,22 @@ function buildFallbackCrtez(planPloce, form) {
   const elementi = [];
 
   const boxes = [
-    { x: 4, y: 39, w: 25, h: 12, color: 'svijetloplava', label: labels[0], ax: 29, ay: 45, bx: 36, by: 34 },
-    { x: 4, y: 9, w: 25, h: 12, color: 'zelena', label: labels[1], ax: 29, ay: 15, bx: 36, by: 26 },
-    { x: 71, y: 39, w: 25, h: 12, color: 'narandzasta', label: labels[2], ax: 71, ay: 45, bx: 64, by: 34 },
-    { x: 71, y: 9, w: 25, h: 12, color: 'zlatna', label: labels[3], ax: 71, ay: 15, bx: 64, by: 26 }
+    { x: 4, y: 38, w: 25, h: 14, color: 'svijetloplava', label: labels[0], ax: 29, ay: 45, bx: 36, by: 34 },
+    { x: 4, y: 8, w: 25, h: 14, color: 'zelena', label: labels[1], ax: 29, ay: 15, bx: 36, by: 26 },
+    { x: 71, y: 38, w: 25, h: 14, color: 'narandzasta', label: labels[2], ax: 71, ay: 45, bx: 64, by: 34 },
+    { x: 71, y: 8, w: 25, h: 14, color: 'zlatna', label: labels[3], ax: 71, ay: 15, bx: 64, by: 26 }
   ];
   for (const b of boxes) {
     elementi.push({
       tip: 'pravougaonik', x: b.x, y: b.y, w: b.w, h: b.h,
       boja: b.color, ispuna: true, debljina: 1.8, zaobljen: true
     });
-    const lines = sketchWrap(b.label, 13, 2);
+    const lines = sketchWrap(b.label, 13, 3);
     lines.forEach((line, i) => {
       elementi.push({
         tip: 'tekst',
         x: b.x + b.w / 2,
-        y: b.y + b.h / 2 - ((lines.length - 1) / 2 - i) * 4.3,
+        y: b.y + b.h / 2 - ((lines.length - 1) / 2 - i) * 4.0,
         tekst: line, velicina: 2, bold: true, boja: 'tamna', poravnanje: 'centar', debljina: 1
       });
     });
