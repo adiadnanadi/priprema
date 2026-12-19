@@ -478,7 +478,7 @@ PRAVILA (SVA MORAJU BITI ISPUNJENA — priprema mora biti bogata, iscrpna i dobr
    - Ako nastavnik u fazi objašnjava rad nečega, gradivo, postupak, konstrukciju, shemu ili strukturu, u tu fazu (polje „crtez“) stavi tematski crtež koji to prikazuje — crtež je dio aktivnosti nastavnika, a ne zasebna sekcija. Ukupno 1–2 crteža kroz pripremu (najmanje jedan), svaki u fazi u kojoj nastavnik objašnjava ili demonstrira upravo taj sadržaj. Detaljna pravila crteža su u pravilu 5.
    - Koristi bogat, precizan stručni jezik; navodi konkretne brojeve, formule, primjere i korake postupka — bez opštih fraza.
 4. planPloce: 6–8 cjelina; svaka ima 4–6 kratkih stavki (ključni pojmovi, definicije, formule u $...$ zapisane čitko, koraci, poređenja). Najmanje 5 stavki kroz plan ploče mora sadržati formulu ili simboličku relaciju u $...$. kljucnaPoruka: 1–2 rečenice koje sažimaju suštinu teme.
-5. crtez (unutar aktivnosti nastavnika): OBAVEZNO priloži 1–2 tematska crteža kroz cijelu pripremu (najmanje jedan), svaki kao polje „crtez“ faze u kojoj nastavnik objašnjava ili demonstrira upravo taj sadržaj (npr. kako uređaj radi, shema kola, geometrijska konstrukcija, koordinatni graf, presjek, dijagram toka, hemijska veza, biološki crtež, vremenska linija ili simbol teme) sa 10–20 elemenata na platnu 100×60 (x: 0–100 lijevo→desno, y: 0–60 odozgo→dolje). NE stavljaj crtež kao zasebnu sekciju niti u fazu u kojoj nastavnik ne objašnjava sadržaj koji crtež prikazuje. Tipovi elemenata: „linija“ i „strelica“ (x1,y1,x2,y2; opciono isprekidana), „putanja“ (tacke: [[x,y],...]; opciono strelica, isprekidana), „krug“ (x,y,r), „elipsa“ (x,y,rx,ry), „pravougaonik“ (x,y,w,h; opciono zaobljen), „poligon“ (tacke: [[x,y],...]), „tekst“ (x,y,tekst,velicina 1–4,bold,poravnanje „lijevo“/„centar“/„desno“). Za oblike možeš dodati „boja“ (plava, svijetloplava, zelena, narandzasta, zlatna, crvena, tamna, siva, bijela), „ispuna“ (true/false) i „debljina“ (0.5–3). Kratki natpisi (1–4 riječi), bez preklapanja, sve unutar platna. Pazi na raspored: svi elementi moraju biti unutar platna sa marginom (x 2–98, y 2–58), natpisi moraju u cijelosti stati u oblik u kojem su smješteni (sa 1–2 jedinice margine od ivice) i ne smiju se preklapati ni prelaziti linije; veličina 2 za većinu natpisa, 3 samo za kratke naslove, 1 samo za sitne oznake. Širina natpisa je približno broj znakova × veličina × 0,55 (npr. natpis veličine 2 u kutiji širokoj 30 jedinica može imati najviše ~14 znakova, pa ga skrati ili podijeli u dva reda). Popuni platno smisleno i koristi oznake koje pripadaju zadatoj temi. Provjeri tačnost crteža prije nego zapišeš koordinate. Nacrtaj pravi tematski crtež koji objašnjava suštinu — ne samo prazne kućice ili ukrasni okvir. „opis“ je jedna rečenica ispod crteža.
+5. crtez (unutar aktivnosti nastavnika): OBAVEZNO priloži 1–2 tematska crteža kroz cijelu pripremu (najmanje jedan), svaki kao polje „crtez“ faze u kojoj nastavnik objašnjava ili demonstrira upravo taj sadržaj (npr. kako uređaj radi, shema kola, geometrijska konstrukcija, koordinatni graf, presjek, dijagram toka, hemijska veza, biološki crtež, vremenska linija ili simbol teme) sa 10–20 elemenata na platnu 100×60 (x: 0–100 lijevo→desno, y: 0–60 odozgo→dolje). NE stavljaj crtež kao zasebnu sekciju niti u fazu u kojoj nastavnik ne objašnjava sadržaj koji crtež prikazuje. Tipovi elemenata: „linija“ i „strelica“ (x1,y1,x2,y2; opciono isprekidana), „putanja“ (tacke: [[x,y],...]; opciono strelica, isprekidana), „krug“ (x,y,r), „elipsa“ (x,y,rx,ry), „pravougaonik“ (x,y,w,h; opciono zaobljen), „poligon“ (tacke: [[x,y],...]), „tekst“ (x,y,tekst,velicina 1–4,bold,poravnanje „lijevo“/„centar“/„desno“). Za oblike možeš dodati „boja“ (plava, svijetloplava, zelena, narandzasta, zlatna, crvena, tamna, siva, bijela), „ispuna“ (true/false) i „debljina“ (0.5–3). Kratki natpisi (1–4 riječi), bez preklapanja, sve unutar platna. Pazi na raspored: svi elementi moraju biti unutar platna sa marginom (x 2–98, y 2–58), natpisi moraju u cijelosti stati u oblik u kojem su smješteni (sa 1–2 jedinice margine od ivice) i ne smiju se preklapati ni prelaziti linije; veličina 2 za većinu natpisa, 3 samo za kratke naslove, 1 samo za sitne oznake. Natpis tačke, broja ili veličine stavi pored (3–6 jedinica iznad, ispod ili desno od tačke/linije), nikada tačno na liniju, tačku ili presjek osa. Širina natpisa je približno broj znakova × veličina × 0,55 (npr. natpis veličine 2 u kutiji širokoj 30 jedinica može imati najviše ~14 znakova, pa ga skrati ili podijeli u dva reda). Popuni platno smisleno i koristi oznake koje pripadaju zadatoj temi. Provjeri tačnost crteža prije nego zapišeš koordinate. Nacrtaj pravi tematski crtež koji objašnjava suštinu — ne samo prazne kućice ili ukrasni okvir. „opis“ je jedna rečenica ispod crteža.
 6. pitanja: tačno 9 pitanja za radni listić; „bodovi“ su cijeli brojevi veći od 0; ZBIR bodova MORA biti tačno 25. „tip“ je jedan od: „dopuna“, „kratki odgovor“, „tabela“, „račun“, „obrazloženje“ (koristi različite tipove, najmanje jedno pitanje tipa „tabela“ i najmanje jedno tipa „račun“ gdje tema to dopušta).
    - Za pitanje tipa „tabela“ OBAVEZNO dodaj polje „tabela“: { "kolone": ["...", "..."], "redovi": [["...", ""], ...] } sa 2–4 kolone i 3–4 reda; prva kolona može biti popunjena, ćelije za odgovore ostavi prazne (""); redovi moraju imati isti broj ćelija kao kolone; u „odgovor“ navedi tačan sadržaj tabele.
    - Najmanje 2 pitanja i njihovi odgovori treba da sadrže formulu, jednačinu ili postupak u $...$ gdje tema dozvoljava. „odgovor“ je potpuno i precizno rješenje (1–3 rečenice, sa postupkom gdje treba).
@@ -842,6 +842,29 @@ function sketchPoints(v, minPts, maxPts) {
   return pts.length >= minPts ? pts : null;
 }
 
+/* Natpisi na crtežu su kratki obični tekstovi. Ako model ipak upiše LaTeX
+   (npr. „$m = \frac{8}{3}$“), pretvaramo ga u čitljiv zapis za SVG i TikZ. */
+const SKETCH_LABEL_SYMBOLS = {
+  times: '×', cdot: '·', div: '÷', pm: '±', mp: '∓', le: '≤', leq: '≤', ge: '≥', geq: '≥',
+  ne: '≠', neq: '≠', approx: '≈', equiv: '≡', propto: '∝',
+  to: '→', rightarrow: '→', leftarrow: '←', leftrightarrow: '↔', Rightarrow: '⇒', Leftarrow: '⇐', Leftrightarrow: '⇔',
+  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', theta: 'θ', lambda: 'λ', mu: 'μ', nu: 'ν',
+  pi: 'π', rho: 'ρ', sigma: 'σ', phi: 'φ', varphi: 'φ', omega: 'ω', Omega: 'Ω',
+  degree: '°', infty: '∞', partial: '∂', sum: '∑', prod: '∏', int: '∫', in: '∈', notin: '∉'
+};
+function cleanSketchLabel(input) {
+  let s = typeof input === 'string' ? input : (input == null ? '' : String(input));
+  if (!s) return '';
+  s = s.replace(/\$([^$]+)\$/g, '$1');
+  s = s.replace(/\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, '$1/$2');
+  s = s.replace(/\\sqrt\s*\{([^{}]+)\}/g, '√($1)');
+  s = s.replace(/\\([A-Za-z]+)/g, (m, cmd) =>
+    Object.prototype.hasOwnProperty.call(SKETCH_LABEL_SYMBOLS, cmd) ? SKETCH_LABEL_SYMBOLS[cmd] : '');
+  s = s.replace(/\^\{?([0-9])\}?/g, (m, d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]);
+  s = s.replace(/_\{?([0-9])\}?/g, (m, d) => '₀₁₂₃₄₅₆₇₈₉'[Number(d)]);
+  return s.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, 46);
+}
+
 function normalizeSketchElement(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const rawTip = sketchNorm(raw.tip || raw.vrsta || raw.type);
@@ -855,7 +878,7 @@ function normalizeSketchElement(raw) {
   const debljina = sketchNum(rawDebljina, 1.5, 0.5, 3);
 
   if (tip === 'tekst') {
-    const tekst = asString(raw.tekst || raw.text || raw.label || raw.oznaka).replace(/\s+/g, ' ').slice(0, 46);
+    const tekst = cleanSketchLabel(raw.tekst || raw.text || raw.label || raw.oznaka);
     if (!tekst) return null;
     const por = sketchNorm(raw.poravnanje || raw.align || raw.anchor);
     const poravnanje = /lijev|left|start/.test(por) ? 'lijevo' : /desn|right|end/.test(por) ? 'desno' : 'centar';
@@ -1037,10 +1060,11 @@ function parseCrtez(raw) {
       if (el.tip !== 'tekst') shapes++;
     }
   }
-  const layoutIssues = elementi.length ? crtezLayoutIssues(elementi) : [];
-  if (elementi.length >= 4 && shapes >= 2 && !layoutIssues.length) {
+  const repaired = repairSketchLabels(elementi);
+  const layoutIssues = repaired.length ? crtezLayoutIssues(repaired) : [];
+  if (repaired.length >= 4 && shapes >= 2 && !layoutIssues.length) {
     return {
-      crtez: { naslov: naslov || 'Crtež uz aktivnost nastavnika', opis, elementi, auto: false },
+      crtez: { naslov: naslov || 'Crtež uz aktivnost nastavnika', opis, elementi: repaired, auto: false },
       issues: []
     };
   }
@@ -1136,6 +1160,77 @@ function sketchTextWidth(text, size) {
   return Array.from(String(text || '')).length * size * 0.55;
 }
 
+/* Granice natpisa, presjek duži s pravougaonikom natpisa i sudari natpisa
+   s oblicima. Zajedničko za provjeru rasporeda i automatsko podešavanje. */
+function sketchTextBox(el) {
+  const size = SKETCH_TEXT_SIZES[el.velicina] || SKETCH_TEXT_SIZES[2];
+  const w = sketchTextWidth(el.tekst, size);
+  const h = size * 1.25;
+  let x0 = el.x - w / 2;
+  if (el.poravnanje === 'lijevo') x0 = el.x;
+  else if (el.poravnanje === 'desno') x0 = el.x - w;
+  return { el, x0, x1: x0 + w, y0: el.y - h / 2, y1: el.y + h / 2, size };
+}
+
+function sketchSegHitsBox(x1, y1, x2, y2, b, pad) {
+  const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+  const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+  // Brzo odbacivanje
+  if (maxX < b.x0 - pad || minX > b.x1 + pad || maxY < b.y0 - pad || minY > b.y1 + pad) return false;
+  const rx0 = b.x0 - pad, rx1 = b.x1 + pad, ry0 = b.y0 - pad, ry1 = b.y1 + pad;
+  const dx = x2 - x1, dy = y2 - y1;
+  // Liang–Barsky clipping
+  let t0 = 0, t1 = 1;
+  const p = [-dx, dx, -dy, dy];
+  const q = [x1 - rx0, rx1 - x1, y1 - ry0, ry1 - y1];
+  for (let k = 0; k < 4; k++) {
+    if (p[k] === 0) { if (q[k] < 0) return false; continue; }
+    const r = q[k] / p[k];
+    if (p[k] < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+    else { if (r < t0) return false; if (r < t1) t1 = r; }
+  }
+  return t0 <= t1;
+}
+
+function sketchTextShapeIssues(box, shapes, pad) {
+  const issues = [];
+  const cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2;
+  for (const el of shapes) {
+    if (!el) continue;
+    if (el.tip === 'pravougaonik') {
+      const rx0 = el.x, ry0 = el.y, rx1 = el.x + el.w, ry1 = el.y + el.h;
+      const inside = box.x0 >= rx0 + 0.6 && box.x1 <= rx1 - 0.6 && box.y0 >= ry0 + 0.6 && box.y1 <= ry1 - 0.6;
+      const hits = box.x0 < rx1 && box.x1 > rx0 && box.y0 < ry1 && box.y1 > ry0;
+      if (hits && !inside && cx > rx0 - 1 && cx < rx1 + 1 && cy > ry0 - 1 && cy < ry1 + 1) {
+        issues.push('natpis ne staje u oblik');
+      }
+    } else if (el.tip === 'krug' || el.tip === 'elipsa') {
+      const rx = el.tip === 'krug' ? el.r : el.rx;
+      const ry = el.tip === 'krug' ? el.r : el.ry;
+      const dx = (cx - el.x) / (rx || 1), dy = (cy - el.y) / (ry || 1);
+      if (dx * dx + dy * dy <= 1) {
+        const corners = [[box.x0, box.y0], [box.x1, box.y0], [box.x0, box.y1], [box.x1, box.y1]];
+        const fits = corners.every(([px, py]) => {
+          const ux = (px - el.x) / (rx || 1), uy = (py - el.y) / (ry || 1);
+          return ux * ux + uy * uy <= 0.94;
+        });
+        if (!fits) issues.push('natpis ne staje u oblik');
+      }
+    } else if (el.tip === 'linija' || el.tip === 'strelica') {
+      if (sketchSegHitsBox(el.x1, el.y1, el.x2, el.y2, box, pad)) issues.push('natpis prelazi liniju');
+    } else if (el.tip === 'putanja' || el.tip === 'poligon') {
+      const pts = Array.isArray(el.tacke) ? el.tacke : [];
+      const n = pts.length;
+      const edges = el.tip === 'poligon' ? n : n - 1;
+      for (let k = 0; k < edges; k++) {
+        const a = pts[k], b = pts[(k + 1) % n];
+        if (a && b && sketchSegHitsBox(a[0], a[1], b[0], b[1], box, pad)) { issues.push('natpis prelazi liniju'); break; }
+      }
+    }
+  }
+  return issues;
+}
+
 /* Provjera rasporeda natpisa: izlaze li iz platna, preklapaju li se, staju li
    u oblik u kojem su smješteni i prelaze li linije/ivice. */
 function crtezLayoutIssues(elementi) {
@@ -1143,13 +1238,7 @@ function crtezLayoutIssues(elementi) {
   const texts = [];
   for (const el of elementi) {
     if (!el || el.tip !== 'tekst') continue;
-    const size = SKETCH_TEXT_SIZES[el.velicina] || SKETCH_TEXT_SIZES[2];
-    const w = sketchTextWidth(el.tekst, size);
-    const h = size * 1.25;
-    let x0 = el.x - w / 2;
-    if (el.poravnanje === 'lijevo') x0 = el.x;
-    else if (el.poravnanje === 'desno') x0 = el.x - w;
-    const box = { el, x0, x1: x0 + w, y0: el.y - h / 2, y1: el.y + h / 2, size };
+    const box = sketchTextBox(el);
     if (box.x0 < 0.5 || box.x1 > 99.5 || box.y0 < 0.5 || box.y1 > 59.5) {
       issues.push('natpisi izlaze iz platna');
     }
@@ -1164,64 +1253,146 @@ function crtezLayoutIssues(elementi) {
     }
   }
 
-  const pad = 0.5;
-  const segHitsBox = (x1, y1, x2, y2, b) => {
-    const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
-    const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
-    // Brzo odbacivanje
-    if (maxX < b.x0 - pad || minX > b.x1 + pad || maxY < b.y0 - pad || minY > b.y1 + pad) return false;
-    const rx0 = b.x0 - pad, rx1 = b.x1 + pad, ry0 = b.y0 - pad, ry1 = b.y1 + pad;
-    const dx = x2 - x1, dy = y2 - y1;
-    // Liang–Barsky clipping
-    let t0 = 0, t1 = 1;
-    const p = [-dx, dx, -dy, dy];
-    const q = [x1 - rx0, rx1 - x1, y1 - ry0, ry1 - y1];
-    for (let k = 0; k < 4; k++) {
-      if (p[k] === 0) { if (q[k] < 0) return false; continue; }
-      const r = q[k] / p[k];
-      if (p[k] < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
-      else { if (r < t0) return false; if (r < t1) t1 = r; }
-    }
-    return t0 <= t1;
-  };
-
+  const shapes = elementi.filter((el) => el && el.tip !== 'tekst');
   for (const t of texts) {
-    const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2;
-    for (const el of elementi) {
-      if (!el || el.tip === 'tekst') continue;
-      if (el.tip === 'pravougaonik') {
-        const rx0 = el.x, ry0 = el.y, rx1 = el.x + el.w, ry1 = el.y + el.h;
-        const inside = t.x0 >= rx0 + 0.6 && t.x1 <= rx1 - 0.6 && t.y0 >= ry0 + 0.6 && t.y1 <= ry1 - 0.6;
-        const hits = t.x0 < rx1 && t.x1 > rx0 && t.y0 < ry1 && t.y1 > ry0;
-        if (hits && !inside && cx > rx0 - 1 && cx < rx1 + 1 && cy > ry0 - 1 && cy < ry1 + 1) {
-          issues.push('natpis ne staje u oblik');
-        }
-      } else if (el.tip === 'krug' || el.tip === 'elipsa') {
-        const rx = el.tip === 'krug' ? el.r : el.rx;
-        const ry = el.tip === 'krug' ? el.r : el.ry;
-        const dx = (cx - el.x) / (rx || 1), dy = (cy - el.y) / (ry || 1);
-        if (dx * dx + dy * dy <= 1) {
-          const corners = [[t.x0, t.y0], [t.x1, t.y0], [t.x0, t.y1], [t.x1, t.y1]];
-          const fits = corners.every(([px, py]) => {
-            const ux = (px - el.x) / (rx || 1), uy = (py - el.y) / (ry || 1);
-            return ux * ux + uy * uy <= 0.94;
-          });
-          if (!fits) issues.push('natpis ne staje u oblik');
-        }
-      } else if (el.tip === 'linija' || el.tip === 'strelica') {
-        if (segHitsBox(el.x1, el.y1, el.x2, el.y2, t)) issues.push('natpis prelazi liniju');
-      } else if (el.tip === 'putanja' || el.tip === 'poligon') {
-        const pts = Array.isArray(el.tacke) ? el.tacke : [];
-        const n = pts.length;
-        const edges = el.tip === 'poligon' ? n : n - 1;
-        for (let k = 0; k < edges; k++) {
-          const a = pts[k], b = pts[(k + 1) % n];
-          if (a && b && segHitsBox(a[0], a[1], b[0], b[1], t)) { issues.push('natpis prelazi liniju'); break; }
-        }
-      }
-    }
+    issues.push(...sketchTextShapeIssues(t, shapes, 0.5));
   }
   return Array.from(new Set(issues));
+}
+
+/* Automatsko podešavanje natpisa: model često tačno nacrta oblik, ali natpis
+   stavi tačno na liniju/tačku ili uz samu ivicu platna. Za svaki takav natpis
+   tražimo najbližu slobodnu poziciju (unutar istog oblika ako je u njemu bio)
+   koja ne izlazi iz platna, ne preklapa druge natpise i ne prelazi linije. */
+function repairSketchLabels(elementi) {
+  const out = elementi.map((el) => (el && el.tip === 'tekst' ? Object.assign({}, el) : el));
+  const textIdxs = [];
+  out.forEach((el, i) => { if (el && el.tip === 'tekst') textIdxs.push(i); });
+  if (!textIdxs.length) return out;
+  const shapes = out.filter((el) => el && el.tip !== 'tekst');
+  const boxes = new Array(out.length).fill(null);
+  const original = {};
+
+  const insideRect = (box, el) =>
+    box.x0 >= el.x + 0.6 && box.x1 <= el.x + el.w - 0.6 &&
+    box.y0 >= el.y + 0.6 && box.y1 <= el.y + el.h - 0.6;
+  const insideEllipse = (box, el) => {
+    const rx = el.tip === 'krug' ? el.r : el.rx;
+    const ry = el.tip === 'krug' ? el.r : el.ry;
+    return [[box.x0, box.y0], [box.x1, box.y0], [box.x0, box.y1], [box.x1, box.y1]].every(([px, py]) => {
+      const ux = (px - el.x) / (rx || 1), uy = (py - el.y) / (ry || 1);
+      return ux * ux + uy * uy <= 0.94;
+    });
+  };
+  const containers = {};
+  for (const i of textIdxs) {
+    boxes[i] = sketchTextBox(out[i]);
+    original[i] = boxes[i];
+    containers[i] = shapes.filter((el) => {
+      if (el.tip === 'pravougaonik') return insideRect(original[i], el);
+      if (el.tip === 'krug' || el.tip === 'elipsa') return insideEllipse(original[i], el);
+      return false;
+    });
+  }
+
+  const shifts = [[0, 0]];
+  for (const r of [1.5, 3, 4.5, 6, 8, 10, 12.5, 15, 18, 21]) {
+    for (let k = 0; k < 24; k++) {
+      const a = (Math.PI * 2 * k) / 24;
+      shifts.push([r * Math.cos(a), r * Math.sin(a)]);
+    }
+  }
+  const boxOverlap = (a, b) =>
+    Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.5 &&
+    Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.4;
+
+  const evaluate = (idx, dx, dy) => {
+    const base = out[idx];
+    const cand = Object.assign({}, base, {
+      x: Math.round((base.x + dx) * 100) / 100,
+      y: Math.round((base.y + dy) * 100) / 100
+    });
+    const box = sketchTextBox(cand);
+    if (box.x0 < 0.5 || box.x1 > 99.5 || box.y0 < 0.5 || box.y1 > 59.5) return null;
+    for (const c of containers[idx]) {
+      if (!(c.tip === 'pravougaonik' ? insideRect(box, c) : insideEllipse(box, c))) return null;
+    }
+    let pen = Math.hypot(dx, dy);
+    for (const j of textIdxs) {
+      if (j !== idx && boxOverlap(box, boxes[j])) pen += 1200;
+    }
+    const conflicts = sketchTextShapeIssues(box, shapes, 0.5);
+    for (const s of conflicts) pen += s === 'natpis prelazi liniju' ? 320 : 800;
+    // Blagi bonus za dodatnu marginu od linija i ivica oblika.
+    if (!conflicts.length && sketchTextShapeIssues(box, shapes, 1.1).length) pen += 8;
+    return { cand, box, pen };
+  };
+
+  for (let pass = 0; pass < 3; pass++) {
+    let changed = false;
+    for (const idx of textIdxs) {
+      // Ispravne natpise ne diramo — pomjeramo samo one koji krše raspored.
+      const cur = boxes[idx];
+      const curBad = cur.x0 < 0.5 || cur.x1 > 99.5 || cur.y0 < 0.5 || cur.y1 > 59.5 ||
+        textIdxs.some((j) => j !== idx && boxOverlap(cur, boxes[j])) ||
+        sketchTextShapeIssues(cur, shapes, 0.5).length > 0;
+      if (!curBad) continue;
+      let best = null;
+      for (const [dx, dy] of shifts) {
+        const res = evaluate(idx, dx, dy);
+        if (res && (!best || res.pen < best.pen - 1e-9)) best = res;
+      }
+      if (best) {
+        if (best.cand.x !== out[idx].x || best.cand.y !== out[idx].y) changed = true;
+        out[idx] = best.cand;
+        boxes[idx] = best.box;
+      }
+    }
+    if (!changed) break;
+  }
+  return out;
+}
+
+/* Vidljivi okvir crteža: stvarni sadržaj sa marginom, proširen na najmanje
+   64×32 jedinice da se sitni crteži ne uvećavaju pretjerano, a da veliki
+   prazni dijelovi platna ne ostavljaju prazninu u prikazu i PDF-u. */
+function sketchContentBBox(elementi) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (ax, ay, bx, by) => {
+    if (ax < x0) x0 = ax;
+    if (ay < y0) y0 = ay;
+    if (bx > x1) x1 = bx;
+    if (by > y1) y1 = by;
+  };
+  for (const el of (elementi || [])) {
+    if (!el || !el.tip) continue;
+    if (el.tip === 'linija' || el.tip === 'strelica') {
+      add(Math.min(el.x1, el.x2), Math.min(el.y1, el.y2), Math.max(el.x1, el.x2), Math.max(el.y1, el.y2));
+    } else if (el.tip === 'putanja' || el.tip === 'poligon') {
+      for (const p of (el.tacke || [])) add(p[0], p[1], p[0], p[1]);
+    } else if (el.tip === 'krug') {
+      add(el.x - el.r, el.y - el.r, el.x + el.r, el.y + el.r);
+    } else if (el.tip === 'elipsa') {
+      add(el.x - el.rx, el.y - el.ry, el.x + el.rx, el.y + el.ry);
+    } else if (el.tip === 'pravougaonik') {
+      add(el.x, el.y, el.x + el.w, el.y + el.h);
+    } else if (el.tip === 'tekst') {
+      const b = sketchTextBox(el);
+      add(b.x0, b.y0, b.x1, b.y1);
+    }
+  }
+  if (!isFinite(x0) || !isFinite(y0) || !isFinite(x1) || !isFinite(y1)) {
+    return { x0: 0, y0: 0, x1: 100, y1: 60 };
+  }
+  const pad = 2.5;
+  x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const w = Math.min(100, Math.max(x1 - x0, 64));
+  const h = Math.min(60, Math.max(y1 - y0, 32));
+  const vx = Math.min(Math.max(cx - w / 2, 0), 100 - w);
+  const vy = Math.min(Math.max(cy - h / 2, 0), 60 - h);
+  const r1 = (v) => Math.round(v * 10) / 10;
+  return { x0: r1(vx), y0: r1(vy), x1: r1(vx + w), y1: r1(vy + h) };
 }
 
 function sketchCssColor(name) {
@@ -1312,8 +1483,12 @@ function renderCrtezSvg(crtez) {
         break;
     }
   }
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60" preserveAspectRatio="xMidYMid meet" ' +
-    'class="prep-figure-svg" role="img" aria-label="' + label + '">' + parts.join('') + '</svg>';
+  const bbox = sketchContentBBox(crtez.elementi);
+  const vbW = Math.round((bbox.x1 - bbox.x0) * 10) / 10;
+  const vbH = Math.round((bbox.y1 - bbox.y0) * 10) / 10;
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + bbox.x0 + ' ' + bbox.y0 + ' ' + vbW + ' ' + vbH +
+    '" preserveAspectRatio="xMidYMid meet" class="prep-figure-svg" role="img" aria-label="' + label + '">' +
+    parts.join('') + '</svg>';
 }
 
 function normalizePrep(data, form) {
@@ -1393,11 +1568,17 @@ function normalizePrep(data, form) {
   const MAX_SKETCHES = 2;
   let totalSketches = 0;
   const sketchIssues = [];
-  for (const rec of phaseRecords) {
+  /* Ako je model crtež priložio u fazi u kojoj nastavnik objašnjava gradivo,
+     ali crtež nije prošao provjeru rasporeda, rezervna konceptualna mapa ide
+     u tu istu fazu (a ne u neku drugu). */
+  let failedSketchPhaseIdx = -1;
+  for (let pi = 0; pi < phaseRecords.length; pi++) {
+    const rec = phaseRecords[pi];
     const parsed = normalizePhaseCrtezi(rec.raw);
     rec.phase.crtezi = parsed.crtezi.slice(0, Math.max(0, MAX_SKETCHES - totalSketches));
     totalSketches += rec.phase.crtezi.length;
     sketchIssues.push(...parsed.issues);
+    if (!parsed.crtezi.length && parsed.issues.length && failedSketchPhaseIdx < 0) failedSketchPhaseIdx = pi;
   }
   /* Kompatibilnost sa starijim oblikom gdje je crtež bio na vrhu JSON-a:
      pridružujemo ga naznačenoj fazi ili fazi u kojoj nastavnik objašnjava gradivo. */
@@ -1422,7 +1603,9 @@ function normalizePrep(data, form) {
     totalSketches++;
   }
   if (totalSketches === 0) {
-    const idx = pickTeacherActivityPhase(artikulacija);
+    const idx = (failedSketchPhaseIdx >= 0 && failedSketchPhaseIdx < artikulacija.length)
+      ? failedSketchPhaseIdx
+      : pickTeacherActivityPhase(artikulacija);
     const fallback = buildFallbackCrtez(planPloce, form);
     fallback.razlog = sketchIssues.length
       ? Array.from(new Set(sketchIssues)).join(', ')

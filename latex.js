@@ -786,6 +786,52 @@ function sketchTexLineWidth(d) {
   return (units * 2.83465).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + 'pt';
 }
 
+/* Vidljivi okvir crteža (mora odgovarati istoj logici u app.js): sadržaj sa
+   marginom, najmanje 64×32 jedinice, da sitni crtež ne ostavlja prazninu. */
+function sketchTexBBox(elements) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (ax, ay, bx, by) => {
+    if (ax < x0) x0 = ax;
+    if (ay < y0) y0 = ay;
+    if (bx > x1) x1 = bx;
+    if (by > y1) y1 = by;
+  };
+  for (const el of (elements || [])) {
+    if (!el || !el.tip) continue;
+    if (el.tip === 'linija' || el.tip === 'strelica') {
+      add(Math.min(el.x1, el.x2), Math.min(el.y1, el.y2), Math.max(el.x1, el.x2), Math.max(el.y1, el.y2));
+    } else if (el.tip === 'putanja' || el.tip === 'poligon') {
+      for (const p of (el.tacke || [])) add(p[0], p[1], p[0], p[1]);
+    } else if (el.tip === 'krug') {
+      add(el.x - el.r, el.y - el.r, el.x + el.r, el.y + el.r);
+    } else if (el.tip === 'elipsa') {
+      add(el.x - el.rx, el.y - el.ry, el.x + el.rx, el.y + el.ry);
+    } else if (el.tip === 'pravougaonik') {
+      add(el.x, el.y, el.x + el.w, el.y + el.h);
+    } else if (el.tip === 'tekst') {
+      const size = SKETCH_TEX_TEXT_SIZES[el.velicina] || SKETCH_TEX_TEXT_SIZES[2];
+      const w = Array.from(String(el.tekst || '')).length * size * 0.55;
+      const h = size * 1.25;
+      let tx = el.x - w / 2;
+      if (el.poravnanje === 'lijevo') tx = el.x;
+      else if (el.poravnanje === 'desno') tx = el.x - w;
+      add(tx, el.y - h / 2, tx + w, el.y + h / 2);
+    }
+  }
+  if (!isFinite(x0) || !isFinite(y0) || !isFinite(x1) || !isFinite(y1)) {
+    return { x0: 0, y0: 0, x1: 100, y1: 60 };
+  }
+  const pad = 2.5;
+  x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const w = Math.min(100, Math.max(x1 - x0, 64));
+  const h = Math.min(60, Math.max(y1 - y0, 32));
+  const vx = Math.min(Math.max(cx - w / 2, 0), 100 - w);
+  const vy = Math.min(Math.max(cy - h / 2, 0), 60 - h);
+  const r1 = (v) => Math.round(v * 10) / 10;
+  return { x0: r1(vx), y0: r1(vy), x1: r1(vx + w), y1: r1(vy + h) };
+}
+
 /* Siguran TikZ crtež iz normalizovanih vektorskih primitiva (kanva 100×60).
    Slika se crta u jedinicama 0,1 cm (10×6 cm), a u fazi se proporcionalno
    smanjuje kroz \resizebox na širinu ćelije — tako su oblici i natpisi u
@@ -793,8 +839,10 @@ function sketchTexLineWidth(d) {
 function buildSketchTikz(sketch) {
   const elements = sketch && Array.isArray(sketch.elementi) ? sketch.elementi : [];
   if (!elements.length) return '';
+  const bbox = sketchTexBBox(elements);
   const lines = ['\\begin{tikzpicture}[x=0.1cm,y=-0.1cm,line cap=round,line join=round]'];
-  lines.push('  \\useasboundingbox (0,0) rectangle (100,60);');
+  lines.push('  \\useasboundingbox (' + sketchTexNum(bbox.x0, 0) + ',' + sketchTexNum(bbox.y0, 0) +
+    ') rectangle (' + sketchTexNum(bbox.x1, 100) + ',' + sketchTexNum(bbox.y1, 60) + ');');
   const arrowTip = '-{Latex[length=2.4mm,width=1.8mm]}';
   const fillOf = (el, color) => {
     if (!el.ispuna) return '';
@@ -1026,7 +1074,7 @@ ${right}
     if (tabela && Array.isArray(tabela.kolone) && tabela.kolone.length >= 2) {
       const n = Math.min(4, tabela.kolone.length);
       const spec = '|' + Array.from({ length: n }, () => '>{\\raggedright\\arraybackslash}X').join('|') + '|';
-      const lines = ['\\par\\vspace{0.06cm}\\noindent\\begin{tabularx}{\\linewidth}{' + spec + '}', '\\hline'];
+      const lines = ['\\par\\vspace{0.09cm}\\noindent\\begin{tabularx}{\\linewidth}{' + spec + '}', '\\hline'];
       lines.push('\\rowcolor{primaryblue!8} ' +
         tabela.kolone.slice(0, n).map((k) => '\\textbf{' + texText(k) + '}').join(' & ') + ' \\\\');
       lines.push('\\hline');
@@ -1041,7 +1089,7 @@ ${right}
         lines.push(cells.join(' & ') + ' \\\\');
         lines.push('\\hline');
       }
-      lines.push('\\end{tabularx}\\par\\vspace{0.04cm}');
+      lines.push('\\end{tabularx}\\par\\vspace{0.08cm}');
       return lines.join('\n');
     }
     if (/tabela|tablica/.test(tip)) {
@@ -1372,7 +1420,7 @@ ${scheduleRows}
 ${artSections}
 
 % ==================== PLAN PLOČE ====================
-\newpage
+\Needspace{10\baselineskip}
 \normalsize
 \section{Plan ploče}
 
