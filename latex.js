@@ -42,13 +42,68 @@ function makeFilename(predmet, tema) {
   return clean || 'priprema';
 }
 
-/* Uklanja reasoning blokove, markdown i najčešće LaTeX fragmente iz AI teksta. */
-function cleanInlineText(input) {
+/* ==========================================================================
+   Inline formule ($...$): normalizacija, sigurni LaTeX i prikaz u pregledu
+   ========================================================================== */
+
+function normalizeMathDelimiters(input) {
+  let s = String(input == null ? '' : input);
+  if (s.indexOf('\\') === -1 && s.indexOf('$$') === -1) return s;
+  s = s.replace(/(?<!\\)\\\[([\s\S]*?)(?<!\\)\\\]/g, function (_, m) {
+    const t = m.replace(/\s+/g, ' ').trim();
+    return t ? '$' + t + '$' : '';
+  });
+  s = s.replace(/(?<!\\)\\\(([\s\S]*?)(?<!\\)\\\)/g, function (_, m) {
+    const t = m.replace(/\s+/g, ' ').trim();
+    return t ? '$' + t + '$' : '';
+  });
+  s = s.replace(/\$\$([\s\S]*?)\$\$/g, function (_, m) {
+    const t = m.replace(/\s+/g, ' ').trim();
+    return t ? '$' + t + '$' : '';
+  });
+  return s;
+}
+
+function splitInlineMath(input) {
+  const s = normalizeMathDelimiters(input);
+  const parts = [];
+  let buf = '';
+  const pushText = function () {
+    if (buf) { parts.push({ type: 'text', value: buf }); buf = ''; }
+  };
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === '\\' && s[i + 1] === '$') { buf += '$'; i += 2; continue; }
+    if (ch === '$') {
+      let j = i + 1;
+      while (j < s.length) {
+        if (s[j] === '\\' && s[j + 1] === '$') { j += 2; continue; }
+        if (s[j] === '$') break;
+        j++;
+      }
+      if (j < s.length && j > i + 1) {
+        const expr = s.slice(i + 1, j).replace(/\s+/g, ' ').trim();
+        if (expr) {
+          pushText();
+          parts.push({ type: 'math', value: expr });
+          i = j + 1;
+          continue;
+        }
+      }
+    }
+    buf += ch;
+    i++;
+  }
+  pushText();
+  return parts;
+}
+
+/* Van formule: očisti reasoning, markdown i eventualne zalutale LaTeX fragmente. */
+function cleanTextOutsideMath(input) {
   let s = String(input == null ? '' : input);
   s = s.replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, ' ');
   s = s.replace(/^\s*```[a-zA-Z]*\s*/, '').replace(/\s*```\s*$/, ' ');
-
-  // LaTeX fragmenti → čitljiv običan tekst / Unicode (ako ih model ipak vrati)
   s = s.replace(/\\(?:text|textbf|textit|textrm|mathrm|mathbf|textsc|textsuperscript|textsubscript)\{([^{}]*)\}/g, '$1');
   s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)');
   s = s.replace(/\\sqrt\{([^{}]*)\}/g, '√($1)');
@@ -75,16 +130,26 @@ function cleanInlineText(input) {
     .replace(/\\Omega\b/g, 'Ω')
     .replace(/\\Delta\b/g, 'Δ');
   s = s.replace(/\\\(|\\\)|\\\[|\\\]/g, '');
-
-  // Markdown
   s = s.replace(/\*\*([^*]+)\*\*/g, '$1');
   s = s.replace(/__([^_]+)__/g, '$1');
   s = s.replace(/`([^`]+)`/g, '$1');
   s = s.replace(/^\s*#{1,6}\s+/gm, '');
-
-  s = s.replace(/\s+/g, ' ').trim();
+  s = s.replace(/[ \t]+/g, ' ');
+  s = s.replace(/[ \t]*\n[ \t]*/g, ' ');
   s = s.replace(/^\s*[-*•·]\s+/, '');
   return s;
+}
+
+function cleanInlineText(input) {
+  const s = normalizeMathDelimiters(input);
+  const parts = splitInlineMath(s);
+  if (!parts.length) return '';
+  let out = '';
+  for (const p of parts) {
+    if (p.type === 'math') out += '$' + p.value + '$';
+    else out += cleanTextOutsideMath(p.value);
+  }
+  return out.replace(/\s+/g, ' ').trim();
 }
 
 /* Unicode simboli koje pdfLaTeX ne može direktno prikazati → LaTeX komande. */
@@ -146,9 +211,9 @@ function texEscapeChar(ch) {
   }
 }
 
-/* Siguran tekst za LaTeX (čuva hrvatske/bosanske znakove, mapira simbole). */
-function texText(input) {
-  const s = cleanInlineText(input);
+/* Siguran običan tekst za LaTeX (čuva hrvatske/bosanske znakove, mapira simbole). */
+function texPlainText(input) {
+  const s = String(input == null ? '' : input);
   let out = '';
   for (const ch of s) {
     if (Object.prototype.hasOwnProperty.call(TEX_UNICODE, ch)) {
@@ -160,16 +225,540 @@ function texText(input) {
     const cp = ch.codePointAt(0);
     if (cp === 0x00a0) { out += ' '; continue; }
     if (cp > 0x7f) {
-      // Bosanski/hrvatski znakovi
       if ('čćžšđČĆŽŠĐ'.indexOf(ch) !== -1) { out += ch; continue; }
-      // Latin-1 dopunjeni znakovi (é, ö, ñ, ü, ß...) — podržani uz inputenc + T1
       if (cp >= 0xa1 && cp <= 0xff && cp !== 0xad) { out += ch; continue; }
-      // Ostalo (emoji, retki simboli) preskačemo da pdfLaTeX ne bi pucao
       continue;
     }
     out += texEscapeChar(ch);
   }
   return out;
+}
+
+/* ===== Zajednički rečnik za inline matematiku ($...$) ===== */
+const MATH_SYMBOLS = {
+  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η',
+  theta: 'θ', vartheta: 'ϑ', iota: 'ι', kappa: 'κ', varkappa: 'ϰ', lambda: 'λ', mu: 'μ', nu: 'ν',
+  xi: 'ξ', omicron: 'ο', pi: 'π', varpi: 'ϖ', rho: 'ρ', varrho: 'ϱ', sigma: 'σ', varsigma: 'ς',
+  tau: 'τ', upsilon: 'υ', phi: 'φ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+  Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Upsilon: 'Υ',
+  Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+  times: '×', cdot: '·', div: '÷', pm: '±', mp: '∓', le: '≤', leq: '≤', ge: '≥', geq: '≥',
+  ne: '≠', neq: '≠', approx: '≈', equiv: '≡', sim: '∼', simeq: '≃', cong: '≅', propto: '∝', ll: '≪', gg: '≫',
+  to: '→', rightarrow: '→', leftarrow: '←', leftrightarrow: '↔', Rightarrow: '⇒', Leftarrow: '⇐',
+  Leftrightarrow: '⇔', longrightarrow: '⟶', longleftarrow: '⟵', implies: '⟹', iff: '⟺', mapsto: '↦',
+  uparrow: '↑', downarrow: '↓', in: '∈', notin: '∉', ni: '∋', subset: '⊂', subseteq: '⊆', supset: '⊃',
+  supseteq: '⊇', cup: '∪', cap: '∩', setminus: '∖', emptyset: '∅', varnothing: '∅', infty: '∞',
+  partial: '∂', nabla: '∇', forall: '∀', exists: '∃', nexists: '∄', neg: '¬', land: '∧', lor: '∨',
+  wedge: '∧', vee: '∨', oplus: '⊕', otimes: '⊗', angle: '∠', perp: '⊥', parallel: '∥', triangle: '△',
+  measuredangle: '∡', circ: '∘', degree: '°', prime: '′', ldots: '…', dots: '…', cdots: '⋯', vdots: '⋮',
+  ddots: '⋱', therefore: '∴', because: '∵', ell: 'ℓ', hbar: 'ℏ', Re: 'ℜ', Im: 'ℑ', aleph: 'ℵ',
+  checkmark: '✓', star: '⋆', bullet: '•', lvert: '|', rvert: '|', vert: '|', Vert: '‖', mid: '|', nmid: '∤'
+};
+const MATH_BIG_OPS = { sum: '∑', prod: '∏', int: '∫', iint: '∬', iiint: '∭', oint: '∮' };
+const MATH_FUNCTIONS = [
+  'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh',
+  'coth', 'log', 'ln', 'lg', 'lim', 'max', 'min', 'det', 'dim', 'ker', 'deg', 'gcd', 'exp', 'sup', 'inf',
+  'bmod', 'pmod', 'mod'
+];
+const MATH_FUNCTION_SET = new Set(MATH_FUNCTIONS);
+const MATH_TEXT_COMMANDS = ['text', 'textbf', 'textit', 'textrm', 'textsf', 'texttt', 'textnormal'];
+const MATH_TEXT_SET = new Set(MATH_TEXT_COMMANDS);
+const MATH_TEXT_CLASSES = {
+  text: 'math-text', textbf: 'math-text math-bf', textit: 'math-text math-it', textrm: 'math-text',
+  textsf: 'math-text', texttt: 'math-text math-mono', textnormal: 'math-text'
+};
+const MATH_STYLE_CLASSES = {
+  mathrm: 'math-rm', mathbf: 'math-bf', mathit: 'math-it', mathbb: 'math-bb', mathcal: 'math-cal',
+  mathsf: 'math-rm', mathtt: 'math-mono', boldsymbol: 'math-bf', operatorname: 'math-fn'
+};
+const MATH_ACCENT_CLASSES = {
+  overline: 'math-overline', bar: 'math-overline', underline: 'math-underline', vec: 'math-vec',
+  hat: 'math-hat', widehat: 'math-hat', tilde: 'math-tilde', widetilde: 'math-tilde', dot: 'math-dot', ddot: 'math-ddot'
+};
+const MATH_UNICODE_TO_TEX = {
+  'α': '\\alpha ', 'β': '\\beta ', 'γ': '\\gamma ', 'δ': '\\delta ', 'ε': '\\varepsilon ', 'ζ': '\\zeta ',
+  'η': '\\eta ', 'θ': '\\theta ', 'ι': '\\iota ', 'κ': '\\kappa ', 'λ': '\\lambda ', 'μ': '\\mu ', 'µ': '\\mu ',
+  'ν': '\\nu ', 'ξ': '\\xi ', 'π': '\\pi ', 'ρ': '\\rho ', 'σ': '\\sigma ', 'ς': '\\varsigma ', 'τ': '\\tau ',
+  'υ': '\\upsilon ', 'φ': '\\varphi ', 'χ': '\\chi ', 'ψ': '\\psi ', 'ω': '\\omega ', 'Γ': '\\Gamma ',
+  'Δ': '\\Delta ', '∆': '\\Delta ', 'Θ': '\\Theta ', 'Λ': '\\Lambda ', 'Ξ': '\\Xi ', 'Π': '\\Pi ', 'Σ': '\\Sigma ',
+  'Υ': '\\Upsilon ', 'Φ': '\\Phi ', 'Ψ': '\\Psi ', 'Ω': '\\Omega ',
+  '·': '\\cdot ', '∙': '\\cdot ', '×': '\\times ', '÷': '\\div ', '±': '\\pm ', '∓': '\\mp ', '−': '-', '–': '-',
+  '→': '\\rightarrow ', '←': '\\leftarrow ', '↔': '\\leftrightarrow ', '⇒': '\\Rightarrow ', '⇐': '\\Leftarrow ',
+  '⇔': '\\Leftrightarrow ', '↑': '\\uparrow ', '↓': '\\downarrow ',
+  '≤': '\\leq ', '≥': '\\geq ', '≠': '\\neq ', '≈': '\\approx ', '≡': '\\equiv ', '∼': '\\sim ', '≃': '\\simeq ',
+  '≅': '\\cong ', '∝': '\\propto ', '≪': '\\ll ', '≫': '\\gg ',
+  '∞': '\\infty ', '∂': '\\partial ', '∇': '\\nabla ', '∑': '\\sum ', '∏': '\\prod ', '∫': '\\int ', '∮': '\\oint ',
+  '√': '\\surd ', '∈': '\\in ', '∉': '\\notin ', '⊂': '\\subset ', '⊆': '\\subseteq ', '∪': '\\cup ', '∩': '\\cap ',
+  '∅': '\\emptyset ', '∠': '\\angle ', '⊥': '\\perp ', '∥': '\\parallel ', '△': '\\triangle ', '∀': '\\forall ',
+  '∃': '\\exists ', '∴': '\\therefore ', '∵': '\\because ', '°': '^\\circ ', '…': '\\ldots ', '⋯': '\\cdots ',
+  '′': "'", '✓': '\\checkmark ', '★': '\\star ',
+  '⁰': '^0 ', '¹': '^1 ', '²': '^2 ', '³': '^3 ', '⁴': '^4 ', '⁵': '^5 ', '⁶': '^6 ', '⁷': '^7 ', '⁸': '^8 ', '⁹': '^9 ',
+  '₀': '_0 ', '₁': '_1 ', '₂': '_2 ', '₃': '_3 ', '₄': '_4 ', '₅': '_5 ', '₆': '_6 ', '₇': '_7 ', '₈': '_8 ', '₉': '_9 '
+};
+
+function mathSkipWs(s, i) {
+  while (i < s.length && /\s/.test(s[i])) i++;
+  return i;
+}
+
+function mathReadGroup(s, pos) {
+  let i = mathSkipWs(s, pos);
+  if (s[i] !== '{') return null;
+  let depth = 1;
+  for (let j = i + 1; j < s.length; j++) {
+    const c = s[j];
+    if (c === '\\') { j++; continue; }
+    if (c === '{') depth++;
+    else if (c === '}') {
+      depth--;
+      if (depth === 0) return { content: s.slice(i + 1, j), next: j + 1 };
+    }
+  }
+  return { content: s.slice(i + 1), next: s.length };
+}
+
+function mathReadBracket(s, pos) {
+  let i = mathSkipWs(s, pos);
+  if (s[i] !== '[') return null;
+  let braceDepth = 0;
+  for (let j = i + 1; j < s.length; j++) {
+    const c = s[j];
+    if (c === '\\') { j++; continue; }
+    if (c === '{') braceDepth++;
+    else if (c === '}') braceDepth = Math.max(0, braceDepth - 1);
+    else if (c === ']' && braceDepth === 0) return { content: s.slice(i + 1, j), next: j + 1 };
+  }
+  return { content: s.slice(i + 1), next: s.length };
+}
+
+function mathUnicodeToLatex(ch) {
+  if (Object.prototype.hasOwnProperty.call(MATH_UNICODE_TO_TEX, ch)) return MATH_UNICODE_TO_TEX[ch];
+  const plain = texPlainText(ch);
+  return plain ? '\\text{' + plain + '} ' : '';
+}
+
+/* Propušta samo bezopasne, podržane LaTeX matematičke konstrukcije. */
+function sanitizeMathForLatex(input, depth) {
+  if (depth == null) depth = 0;
+  if (depth > 14) return '';
+  const s = String(input == null ? '' : input).trim();
+  if (!s) return '';
+  let out = '';
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === '\\') {
+      if (i + 1 >= s.length) { i++; continue; }
+      const nx = s[i + 1];
+      if (!/[A-Za-z]/.test(nx)) {
+        if (nx === '\\') { out += ' '; i += 2; continue; }
+        if (nx === ',' || nx === ';' || nx === ':' || nx === '!' || nx === ' ') { out += '\\' + nx; i += 2; continue; }
+        if ('{}%_&#$|'.indexOf(nx) !== -1) { out += '\\' + nx; i += 2; continue; }
+        i += 2;
+        continue;
+      }
+      let j = i + 1;
+      while (j < s.length && /[A-Za-z]/.test(s[j])) j++;
+      const cmd = s.slice(i + 1, j);
+      if (cmd === 'left' || cmd === 'right') {
+        let k = mathSkipWs(s, j);
+        if (s[k] === '.') k++;
+        i = k;
+        continue;
+      }
+      if (cmd === 'displaystyle' || cmd === 'textstyle' || cmd === 'scriptstyle' || cmd === 'scriptscriptstyle' ||
+          cmd === 'limits' || cmd === 'nolimits' || cmd === 'notag' || cmd === 'nonumber') {
+        i = j;
+        continue;
+      }
+      if (cmd === 'not') {
+        let k = mathSkipWs(s, j);
+        if (s[k] === '=') { out += '\\neq '; i = k + 1; continue; }
+        if (s[k] === '\\') {
+          let m = k + 1;
+          while (m < s.length && /[A-Za-z]/.test(s[m])) m++;
+          const nxt = s.slice(k + 1, m);
+          if (nxt === 'in') { out += '\\notin '; i = m; continue; }
+          if (nxt === '=') { out += '\\neq '; i = m; continue; }
+        }
+        out += '\\not ';
+        i = j;
+        continue;
+      }
+      if (cmd === 'frac' || cmd === 'dfrac' || cmd === 'tfrac' || cmd === 'binom') {
+        const a = mathReadGroup(s, j);
+        if (!a) { i = j; continue; }
+        const b = mathReadGroup(s, a.next);
+        if (!b) {
+          const only = sanitizeMathForLatex(a.content, depth + 1);
+          if (only) out += '\\' + cmd + '{' + only + '} ';
+          i = a.next;
+          continue;
+        }
+        const na = sanitizeMathForLatex(a.content, depth + 1);
+        const nb = sanitizeMathForLatex(b.content, depth + 1);
+        out += '\\' + cmd + '{' + na + '}{' + nb + '} ';
+        i = b.next;
+        continue;
+      }
+      if (cmd === 'sqrt') {
+        let k = mathSkipWs(s, j);
+        let idx = '';
+        if (s[k] === '[') {
+          const br = mathReadBracket(s, k);
+          if (br) { idx = sanitizeMathForLatex(br.content, depth + 1); k = br.next; }
+        }
+        const g = mathReadGroup(s, k);
+        if (!g) { i = j; continue; }
+        const inner = sanitizeMathForLatex(g.content, depth + 1);
+        out += '\\sqrt' + (idx ? '[' + idx + ']' : '') + '{' + inner + '} ';
+        i = g.next;
+        continue;
+      }
+      if (cmd === 'xrightarrow' || cmd === 'xleftarrow') {
+        let k = mathSkipWs(s, j);
+        let below = '';
+        if (s[k] === '[') {
+          const br = mathReadBracket(s, k);
+          if (br) { below = sanitizeMathForLatex(br.content, depth + 1); k = br.next; }
+        }
+        const g = mathReadGroup(s, k);
+        if (!g) { i = j; continue; }
+        const above = sanitizeMathForLatex(g.content, depth + 1);
+        out += '\\' + cmd + (below ? '[' + below + ']' : '') + '{' + above + '} ';
+        i = g.next;
+        continue;
+      }
+      if (MATH_TEXT_SET.has(cmd)) {
+        const g = mathReadGroup(s, j);
+        if (!g) { i = j; continue; }
+        const plain = texPlainText(cleanTextOutsideMath(g.content).replace(/\s+/g, ' ').trim());
+        out += '\\' + cmd + '{' + plain + '} ';
+        i = g.next;
+        continue;
+      }
+      if (Object.prototype.hasOwnProperty.call(MATH_STYLE_CLASSES, cmd)) {
+        const g = mathReadGroup(s, j);
+        if (!g) { i = j; continue; }
+        const inner = sanitizeMathForLatex(g.content, depth + 1);
+        if (inner) out += '\\' + cmd + '{' + inner + '} ';
+        i = g.next;
+        continue;
+      }
+      if (Object.prototype.hasOwnProperty.call(MATH_ACCENT_CLASSES, cmd)) {
+        const g = mathReadGroup(s, j);
+        if (!g) { i = j; continue; }
+        const inner = sanitizeMathForLatex(g.content, depth + 1);
+        if (inner) out += '\\' + cmd + '{' + inner + '} ';
+        i = g.next;
+        continue;
+      }
+      if (cmd === 'mod' || cmd === 'bmod' || cmd === 'pmod') {
+        out += '\\bmod ';
+        i = j;
+        continue;
+      }
+      if (cmd === 'quad' || cmd === 'qquad' || cmd === 'enspace') { out += '\\' + cmd + ' '; i = j; continue; }
+      if (cmd === 'thinspace') { out += '\\, '; i = j; continue; }
+      if (cmd === 'degree') { out += '^\\circ '; i = j; continue; }
+      if (MATH_FUNCTION_SET.has(cmd) || Object.prototype.hasOwnProperty.call(MATH_SYMBOLS, cmd) ||
+          Object.prototype.hasOwnProperty.call(MATH_BIG_OPS, cmd)) {
+        out += '\\' + cmd + ' ';
+        i = j;
+        continue;
+      }
+      if (cmd === 'begin' || cmd === 'end') {
+        const g = mathReadGroup(s, j);
+        i = g ? g.next : j;
+        continue;
+      }
+      /* Nepodržana komanda: preskoči je (i njen argument ako ga ima). */
+      const arg = mathReadGroup(s, j);
+      i = arg ? arg.next : j;
+      continue;
+    }
+    if (ch === '{') {
+      const g = mathReadGroup(s, i);
+      if (g) {
+        out += '{' + sanitizeMathForLatex(g.content, depth + 1) + '}';
+        i = g.next;
+      } else i++;
+      continue;
+    }
+    if (ch === '}') { i++; continue; }
+    if (ch === '$') { i++; continue; }
+    if (ch === '&') { out += '\\& '; i++; continue; }
+    if (ch === '%' || ch === '#') { out += '\\' + ch; i++; continue; }
+    if (ch === '~') { out += '\\;'; i++; continue; }
+    if (/\s/.test(ch)) { out += ' '; i++; continue; }
+    if (ch === '^' || ch === '_') {
+      let k = i + 1;
+      while (k < s.length && /\s/.test(s[k])) k++;
+      if (k < s.length) out += ch;
+      i++;
+      continue;
+    }
+    const cp = ch.codePointAt(0);
+    if (cp > 0x7f) {
+      out += mathUnicodeToLatex(ch);
+      i++;
+      continue;
+    }
+    if (/[A-Za-z0-9+\-=<>()[\]|/.,:;!?'*@]/.test(ch)) { out += ch; i++; continue; }
+    if (ch === '"') { out += "''"; i++; continue; }
+    i++;
+  }
+  let res = out.replace(/\s+/g, ' ').trim();
+  res = res.replace(/[_^]\s*\{\s*\}/g, '');
+  res = res.replace(/\\frac\s*\{\s*\}\s*\{\s*\}/g, '');
+  res = res.replace(/[_^]\s*$/g, '');
+  return res.trim();
+}
+
+/* Siguran tekst za LaTeX: običan tekst + bezbjedne inline formule $...$. */
+function texText(input) {
+  const s = cleanInlineText(input);
+  if (!s) return '';
+  const parts = splitInlineMath(s);
+  let out = '';
+  for (const p of parts) {
+    if (p.type === 'math') {
+      const safe = sanitizeMathForLatex(p.value);
+      if (safe) out += '$' + safe + '$';
+    } else {
+      out += texPlainText(p.value);
+    }
+  }
+  return out;
+}
+
+/* ===== HTML prikaz inline formula u pregledu pripreme (bez vanjskih biblioteka) ===== */
+function renderMathHtml(input) {
+  const raw = String(input == null ? '' : input).trim().replace(/^\$+|\$+$/g, '').trim();
+  if (!raw) return '';
+  const esc = escapeHtml;
+
+  function symbolHtml(cmd) {
+    if (Object.prototype.hasOwnProperty.call(MATH_BIG_OPS, cmd)) {
+      return '<span class="math-bigop">' + esc(MATH_BIG_OPS[cmd]) + '</span>';
+    }
+    if (Object.prototype.hasOwnProperty.call(MATH_SYMBOLS, cmd)) {
+      const sym = MATH_SYMBOLS[cmd];
+      if (/[A-Za-z]/.test(sym) || /[\u0370-\u03ff]/.test(sym)) {
+        return '<span class="math-var">' + esc(sym) + '</span>';
+      }
+      if ('+-=<>≤≥≠≈≡∼≃≅∝→←↔⇒⇐⇔±∓×÷·∈∉⊂⊆∪∩'.indexOf(sym) !== -1) {
+        return '<span class="math-op">' + esc(sym) + '</span>';
+      }
+      return '<span class="math-symbol">' + esc(sym) + '</span>';
+    }
+    return '';
+  }
+
+  function chHtml(ch) {
+    if (ch === '-') return '<span class="math-op">−</span>';
+    if ('+=<>≤≥≠≈≡∼≃≅∝→←↔⇒⇐⇔±∓×÷·∈∉⊂⊆∪∩'.indexOf(ch) !== -1) {
+      return '<span class="math-op">' + esc(ch) + '</span>';
+    }
+    if (ch === '*') return '<span class="math-op">·</span>';
+    if (/[A-Za-z]/.test(ch) || /[\u0370-\u03ff]/.test(ch)) {
+      return '<span class="math-var">' + esc(ch) + '</span>';
+    }
+    if (ch === '~') return '<span class="math-space"></span>';
+    return esc(ch);
+  }
+
+  function seq(str, depth) {
+    if (depth > 14) return esc(str.replace(/\\[A-Za-z]+/g, ''));
+    let html = '';
+    let i = 0;
+    while (i < str.length) {
+      const ch = str[i];
+      if (ch === '\\') {
+        const r = cmdAt(str, i, depth);
+        html += r.html;
+        i = r.next > i ? r.next : i + 1;
+        continue;
+      }
+      if (ch === '^' || ch === '_') {
+        const r = scriptAt(str, i, depth);
+        html += r.html;
+        i = r.next > i ? r.next : i + 1;
+        continue;
+      }
+      if (ch === '{') {
+        const g = mathReadGroup(str, i);
+        if (g) { html += seq(g.content, depth + 1); i = g.next; continue; }
+        i++;
+        continue;
+      }
+      if (ch === '}') { i++; continue; }
+      if (/\s/.test(ch)) { html += ' '; i++; continue; }
+      if (ch === '&') { html += '<span class="math-space"></span>'; i++; continue; }
+      if (ch === "'") { html += '<span class="math-prime">′</span>'; i++; continue; }
+      const cp = String.fromCodePoint(str.codePointAt(i));
+      html += chHtml(cp);
+      i += cp.length;
+    }
+    return html;
+  }
+
+  function cmdAt(str, i, depth) {
+    if (i + 1 >= str.length) return { html: '', next: str.length };
+    const nx = str[i + 1];
+    if (!/[A-Za-z]/.test(nx)) {
+      if (nx === '\\') return { html: ' ', next: i + 2 };
+      if (nx === ',' || nx === ':' || nx === ';' || nx === ' ') return { html: '<span class="math-space"></span>', next: i + 2 };
+      if (nx === '!') return { html: '', next: i + 2 };
+      if ('{}%_&#$'.indexOf(nx) !== -1) return { html: esc(nx), next: i + 2 };
+      if (nx === '|') return { html: '‖', next: i + 2 };
+      return { html: esc(nx), next: i + 2 };
+    }
+    let j = i + 1;
+    while (j < str.length && /[A-Za-z]/.test(str[j])) j++;
+    const cmd = str.slice(i + 1, j);
+    if (cmd === 'left' || cmd === 'right' || cmd === 'big' || cmd === 'Big' || cmd === 'bigl' || cmd === 'bigr' ||
+        cmd === 'Bigl' || cmd === 'Bigr' || cmd === 'bigg' || cmd === 'Bigg') {
+      let k = mathSkipWs(str, j);
+      if (str[k] === '.') k++;
+      return { html: '', next: k };
+    }
+    if (cmd === 'displaystyle' || cmd === 'textstyle' || cmd === 'scriptstyle' || cmd === 'scriptscriptstyle' ||
+        cmd === 'limits' || cmd === 'nolimits' || cmd === 'notag' || cmd === 'nonumber') {
+      return { html: '', next: j };
+    }
+    if (cmd === 'frac' || cmd === 'dfrac' || cmd === 'tfrac' || cmd === 'binom') {
+      const a = mathReadGroup(str, j);
+      if (!a) return { html: '', next: j };
+      const b = mathReadGroup(str, a.next);
+      if (!b) return { html: seq(a.content, depth + 1), next: a.next };
+      const num = seq(a.content, depth + 1);
+      const den = seq(b.content, depth + 1);
+      if (cmd === 'binom') {
+        return {
+          html: '<span class="math-binom-wrap">(<span class="math-frac math-binom"><span class="math-num">' +
+            num + '</span><span class="math-den">' + den + '</span></span>)</span>',
+          next: b.next
+        };
+      }
+      return {
+        html: '<span class="math-frac"><span class="math-num">' + num + '</span><span class="math-den">' + den + '</span></span>',
+        next: b.next
+      };
+    }
+    if (cmd === 'sqrt') {
+      let k = mathSkipWs(str, j);
+      let idx = '';
+      if (str[k] === '[') {
+        const br = mathReadBracket(str, k);
+        if (br) { idx = seq(br.content, depth + 1); k = br.next; }
+      }
+      const g = mathReadGroup(str, k);
+      if (!g) return { html: '', next: j };
+      const inner = seq(g.content, depth + 1);
+      return {
+        html: '<span class="math-sqrt">' + (idx ? '<sup class="math-rad-index">' + idx + '</sup>' : '') +
+          '<span class="math-rad">√</span><span class="math-rad-body">' + inner + '</span></span>',
+        next: g.next
+      };
+    }
+    if (cmd === 'xrightarrow' || cmd === 'xleftarrow') {
+      let k = mathSkipWs(str, j);
+      let below = '';
+      if (str[k] === '[') {
+        const br = mathReadBracket(str, k);
+        if (br) { below = seq(br.content, depth + 1); k = br.next; }
+      }
+      const g = mathReadGroup(str, k);
+      if (!g) return { html: '', next: j };
+      const arrow = cmd === 'xrightarrow' ? '→' : '←';
+      return {
+        html: '<span class="math-xarrow"><span class="math-xarrow-label">' + seq(g.content, depth + 1) +
+          '</span><span class="math-xarrow-op">' + arrow + (below ? '<sup>' + below + '</sup>' : '') + '</span></span>',
+        next: g.next
+      };
+    }
+    if (MATH_TEXT_SET.has(cmd)) {
+      const g = mathReadGroup(str, j);
+      if (!g) return { html: '', next: j };
+      return { html: '<span class="' + (MATH_TEXT_CLASSES[cmd] || 'math-text') + '">' + esc(g.content) + '</span>', next: g.next };
+    }
+    if (cmd === 'mathbb') {
+      const g = mathReadGroup(str, j);
+      if (!g) return { html: '', next: j };
+      const content = g.content.trim();
+      if (/^[A-Za-z]+$/.test(content)) {
+        const bb = { C: 'ℂ', H: 'ℍ', N: 'ℕ', P: 'ℙ', Q: 'ℚ', R: 'ℝ', Z: 'ℤ' };
+        const mapped = Array.from(content).map((c) => bb[c] || c).join('');
+        return { html: '<span class="math-bb">' + esc(mapped) + '</span>', next: g.next };
+      }
+      return { html: '<span class="math-bb">' + seq(g.content, depth + 1) + '</span>', next: g.next };
+    }
+    if (Object.prototype.hasOwnProperty.call(MATH_STYLE_CLASSES, cmd)) {
+      const g = mathReadGroup(str, j);
+      if (!g) return { html: '', next: j };
+      return { html: '<span class="' + MATH_STYLE_CLASSES[cmd] + '">' + seq(g.content, depth + 1) + '</span>', next: g.next };
+    }
+    if (Object.prototype.hasOwnProperty.call(MATH_ACCENT_CLASSES, cmd)) {
+      const g = mathReadGroup(str, j);
+      if (!g) return { html: '', next: j };
+      return { html: '<span class="' + MATH_ACCENT_CLASSES[cmd] + '">' + seq(g.content, depth + 1) + '</span>', next: g.next };
+    }
+    if (MATH_FUNCTION_SET.has(cmd)) {
+      const label = cmd === 'pmod' || cmd === 'bmod' ? 'mod' : cmd;
+      return { html: '<span class="math-fn">' + esc(label) + '</span>', next: j };
+    }
+    if (Object.prototype.hasOwnProperty.call(MATH_BIG_OPS, cmd) || Object.prototype.hasOwnProperty.call(MATH_SYMBOLS, cmd)) {
+      return { html: symbolHtml(cmd), next: j };
+    }
+    if (cmd === 'quad' || cmd === 'qquad' || cmd === 'enspace' || cmd === 'thinspace') {
+      return { html: '<span class="math-space math-space-wide"></span>', next: j };
+    }
+    if (cmd === 'not') {
+      let k = mathSkipWs(str, j);
+      if (str[k] === '=') return { html: '<span class="math-op">≠</span>', next: k + 1 };
+      if (str[k] === '\\') {
+        let m = k + 1;
+        while (m < str.length && /[A-Za-z]/.test(str[m])) m++;
+        const nxt = str.slice(k + 1, m);
+        if (nxt === 'in') return { html: '<span class="math-op">∉</span>', next: m };
+        if (nxt === '=') return { html: '<span class="math-op">≠</span>', next: m };
+      }
+      return { html: '', next: j };
+    }
+    if (cmd === 'begin' || cmd === 'end') {
+      const g = mathReadGroup(str, j);
+      return { html: '', next: g ? g.next : j };
+    }
+    return { html: '', next: j };
+  }
+
+  function scriptAt(str, i, depth) {
+    const kind = str[i];
+    let j = i + 1;
+    while (j < str.length && /\s/.test(str[j])) j++;
+    let inner = '';
+    let next = j;
+    if (j < str.length) {
+      if (str[j] === '{') {
+        const g = mathReadGroup(str, j);
+        if (g) { inner = seq(g.content, depth + 1); next = g.next; }
+      } else if (str[j] === '\\') {
+        const r = cmdAt(str, j, depth + 1);
+        inner = r.html;
+        next = r.next;
+      } else {
+        const cp = String.fromCodePoint(str.codePointAt(j));
+        inner = chHtml(cp);
+        next = j + cp.length;
+      }
+    }
+    if (!inner) return { html: '', next: next };
+    const tag = kind === '^' ? 'sup' : 'sub';
+    return { html: '<' + tag + '>' + inner + '</' + tag + '>', next: next };
+  }
+
+  return '<span class="prep-math">' + seq(raw, 0) + '</span>';
 }
 
 const SKETCH_TEX_COLORS = {
@@ -426,31 +1015,57 @@ ${right}
     : '';
 
   const answerLines = (n) =>
-    Array.from({ length: n }, () => String.raw`\noindent\dotfill\par\vspace{0.24cm}`).join('\n');
+    Array.from({ length: n }, () => String.raw`\noindent\dotfill\par\vspace{0.2cm}`).join('\n');
+  /* Gustoća radnog listića: 9 pitanja i tabele treba da stanu na jednu
+     stranicu bez „siročića“ sa samo zbirom bodova na novoj stranici. */
+  const tableCount = prep.pitanja.filter((q) => q && q.tabela).length;
+  const maxLines = tableCount >= 1 ? 2 : 3;
   const answerSpace = (q) => {
     const tip = String(q.tip || '').toLowerCase();
+    const tabela = q && q.tabela;
+    if (tabela && Array.isArray(tabela.kolone) && tabela.kolone.length >= 2) {
+      const n = Math.min(4, tabela.kolone.length);
+      const spec = '|' + Array.from({ length: n }, () => '>{\\raggedright\\arraybackslash}X').join('|') + '|';
+      const lines = ['\\par\\vspace{0.06cm}\\noindent\\begin{tabularx}{\\linewidth}{' + spec + '}', '\\hline'];
+      lines.push('\\rowcolor{primaryblue!8} ' +
+        tabela.kolone.slice(0, n).map((k) => '\\textbf{' + texText(k) + '}').join(' & ') + ' \\\\');
+      lines.push('\\hline');
+      const rows = Array.isArray(tabela.redovi) ? tabela.redovi : [];
+      const rowH = rows.length >= 4 ? '0.5cm' : '0.56cm';
+      for (const r of rows) {
+        const cells = [];
+        for (let c = 0; c < n; c++) {
+          const v = Array.isArray(r) && r[c] ? texText(r[c]) : '';
+          cells.push('\\rule{0pt}{' + rowH + '}' + v);
+        }
+        lines.push(cells.join(' & ') + ' \\\\');
+        lines.push('\\hline');
+      }
+      lines.push('\\end{tabularx}\\par\\vspace{0.04cm}');
+      return lines.join('\n');
+    }
     if (/tabela|tablica/.test(tip)) {
       return String.raw`\noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
 \hline
-\rule{0pt}{0.58cm} & & \\ \hline
-\rule{0pt}{0.58cm} & & \\ \hline
-\rule{0pt}{0.58cm} & & \\ \hline
+\rule{0pt}{0.56cm} & & \\ \hline
+\rule{0pt}{0.56cm} & & \\ \hline
+\rule{0pt}{0.56cm} & & \\ \hline
 \end{tabularx}\par`;
     }
     if (/račun|racun|zadatak|izračun/.test(tip)) {
-      return String.raw`\textit{Postupak:}\par\vspace{0.15cm}` + '\n' + answerLines(3);
+      return String.raw`\textit{Postupak:}\par\vspace{0.1cm}` + '\n' + answerLines(maxLines);
     }
-    if (/obrazloženje|obrazlozenje|esej|opis/.test(tip)) return answerLines(3);
-    if (/dopuna|dopunjavanje/.test(tip)) return answerLines(1) + '\n' + String.raw`\vspace{0.12cm}`;
-    return answerLines(q.bodovi >= 4 ? 3 : q.bodovi === 3 ? 3 : 2);
+    if (/obrazloženje|obrazlozenje|esej|opis/.test(tip)) return answerLines(maxLines);
+    if (/dopuna|dopunjavanje/.test(tip)) return answerLines(1) + '\n' + String.raw`\vspace{0.08cm}`;
+    return answerLines(Math.min(maxLines, q.bodovi >= 4 ? 3 : 2));
   };
 
   const questionBlocks = prep.pitanja
-    .map((q, i) => String.raw`\noindent\textbf{${i + 1}.} ${texText(q.pitanje)} \hfill \textbf{(${q.bodovi} ${pointsWord(q.bodovi)})}
+    .map((q, i) => String.raw`\noindent\textbf{${i + 1}.} ${texText(q.pitanje)} \hfill \mbox{\textbf{(${q.bodovi} ${pointsWord(q.bodovi)})}}
 
 ${answerSpace(q)}
 
-\vspace{0.08cm}`)
+\vspace{0.03cm}`)
     .join('\n');
 
   const answerBlocks = prep.pitanja
@@ -776,10 +1391,10 @@ ${keyMessageBox}
 \small
 \textbf{Ime i prezime:} \underline{\hspace{5cm}} \hfill \textbf{Razred:} \underline{\hspace{1.5cm}} \hfill \textbf{Datum:} \underline{\hspace{2cm}}
 
-\vspace{0.25cm}
+\vspace{0.16cm}
 \textit{Uputstvo: Pažljivo pročitaj svako pitanje i odgovori čitko i potpuno. Kod računskih zadataka napiši cijeli postupak, a kod tabele popuni sva polja.}
 
-\vspace{0.3cm}
+\vspace{0.2cm}
 
 ${questionBlocks}
 
@@ -829,5 +1444,8 @@ ${literatureSection}
 
 /* Za testiranje iz Node-a (nema efekta u pregledniku) */
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { texText, cleanInlineText, escapeHtml, buildLatex, buildSketchTikz, makeFilename, getSchoolYear, casLabel, pointsWord };
+  module.exports = {
+    texText, cleanInlineText, escapeHtml, buildLatex, buildSketchTikz, makeFilename, getSchoolYear, casLabel, pointsWord,
+    normalizeMathDelimiters, splitInlineMath, sanitizeMathForLatex, renderMathHtml, texPlainText, cleanTextOutsideMath
+  };
 }

@@ -311,6 +311,75 @@ textarea{resize:vertical;min-height:100px;line-height:1.6}
   font-family:'DM Mono',monospace;font-size:10px;color:rgba(15,15,20,.4);
   display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 
+/* ===== INLINE MATEMATIKA ($...$) U PREGLEDU ===== */
+.prep-math{font-family:'Lora','Cambria Math','STIX Two Math',Georgia,serif;
+  color:#10365f;white-space:normal;line-height:1.2;padding:0 .05em;letter-spacing:0}
+.prep-math .math-var{font-family:'Lora','Cambria Math','STIX Two Math',Georgia,serif;font-style:italic}
+.prep-math .math-op{margin:0 .11em;font-style:normal}
+.prep-math .math-op:first-child{margin-left:0}
+.prep-math .math-op:last-child{margin-right:0}
+.prep-math .math-fn{font-style:normal;margin-right:.16em;letter-spacing:.01em}
+.prep-math .math-rm,.prep-math .math-rm .math-var{font-style:normal}
+.prep-math .math-bf,.prep-math .math-bf .math-var{font-weight:700}
+.prep-math .math-it,.prep-math .math-it .math-var{font-style:italic}
+.prep-math .math-cal .math-var{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:700}
+.prep-math .math-mono{font-family:'DM Mono',monospace;font-style:normal;font-size:.9em}
+.prep-math .math-text{font-family:'Lora',Georgia,serif;font-style:normal}
+.prep-math .math-bb{font-family:'Cambria Math','STIX Two Math',Georgia,serif;font-style:normal}
+.prep-math .math-bigop{font-size:1.22em;line-height:.9;font-style:normal;margin:0 .08em;vertical-align:-.06em}
+.prep-math .math-symbol{font-style:normal}
+.prep-math sup,.prep-math sub{font-size:.68em;line-height:.85;letter-spacing:0}
+.prep-math sup{vertical-align:.5em}
+.prep-math sub{vertical-align:-.28em}
+.prep-math .math-frac{display:inline-flex;flex-direction:column;align-items:center;
+  vertical-align:middle;margin:0 .16em;font-size:.92em;line-height:1.08;text-align:center}
+.prep-math .math-num{display:block;padding:0 .22em .06em;border-bottom:1px solid currentColor;white-space:nowrap}
+.prep-math .math-den{display:block;padding:.07em .22em 0;white-space:nowrap}
+.prep-math .math-binom .math-num{border-bottom:0;padding-bottom:0}
+.prep-math .math-sqrt{display:inline-flex;align-items:flex-start;vertical-align:middle;margin:0 .08em;line-height:1.15}
+.prep-math .math-rad{font-size:1.05em;line-height:1.17;padding-right:.02em}
+.prep-math .math-rad-body{border-top:1px solid currentColor;padding:0 .18em 0 .06em;line-height:1.15}
+.prep-math .math-rad-index{font-size:.62em;margin-right:-.22em;margin-top:-.28em;align-self:flex-start}
+.prep-math .math-overline{border-top:1px solid currentColor;padding-top:.04em;display:inline-block;line-height:1.1}
+.prep-math .math-underline{border-bottom:1px solid currentColor;padding-bottom:.04em;display:inline-block;line-height:1.1}
+.prep-math .math-vec,.prep-math .math-hat,.prep-math .math-tilde,.prep-math .math-dot,.prep-math .math-ddot{
+  position:relative;display:inline-block;line-height:1.1}
+.prep-math .math-vec::before,.prep-math .math-hat::before,.prep-math .math-tilde::before,
+.prep-math .math-dot::before,.prep-math .math-ddot::before{
+  position:absolute;top:-.78em;left:50%;transform:translateX(-50%);font-size:.72em;line-height:1;font-style:normal}
+.prep-math .math-vec::before{content:'→';transform:translateX(-50%) scaleX(.72)}
+.prep-math .math-hat::before{content:'^'}
+.prep-math .math-tilde::before{content:'~'}
+.prep-math .math-dot::before{content:'·'}
+.prep-math .math-ddot::before{content:'··';letter-spacing:-.1em}
+.prep-math .math-space{display:inline-block;width:.24em}
+.prep-math .math-space-wide{width:.7em}
+.prep-math .math-xarrow{display:inline-flex;flex-direction:column;align-items:center;
+  vertical-align:middle;margin:0 .18em;line-height:1}
+.prep-math .math-xarrow-label{font-size:.64em;font-style:normal;line-height:1.05;white-space:nowrap}
+.prep-math .math-xarrow-label .math-var{font-style:normal}
+.prep-math .math-xarrow-op{font-size:1.25em;line-height:.9}
+.prep-math .math-prime{font-style:normal}
+.prep-plan-cell .prep-math,.prep-answer .prep-math,.prep-key-text .prep-math{
+  background:rgba(0,87,168,.055);padding:0 3px;border-radius:3px}
+
+/* ===== TABELA U PITANJU RADNOG LISTIĆA ===== */
+.prep-table-worksheet td{vertical-align:top}
+.prep-q-table{margin:8px 0 2px;font-size:11.5px;background:#fff}
+.prep-q-table th{background:rgba(0,73,135,.09);color:var(--blue);border:1px solid var(--border);
+  font-size:8.5px;letter-spacing:.8px;padding:6px 8px}
+.prep-q-table td{border:1px solid var(--border);padding:6px 8px;background:#fffdf8;height:27px}
+.prep-q-table tr:nth-child(even) td{background:#fffdf8}
+.prep-q-table td.q-blank{background:rgba(0,87,168,.022);height:27px}
+.prep-q-table td.q-row-label{font-weight:600;color:var(--blue)}
+.prep-points-total{font-size:13px;margin:2px 0 16px}
+@media(max-width:640px){
+  .prep-q-table{font-size:10.5px}
+  .prep-q-table th,.prep-q-table td{padding:4px 5px;height:23px}
+  .prep-math .math-frac{font-size:.86em;margin:0 .08em}
+  .prep-math .math-num,.prep-math .math-den{padding-left:.12em;padding-right:.12em}
+}
+
 /* ===== MISC ===== */
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-track{background:rgba(255,255,255,.03)}

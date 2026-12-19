@@ -414,9 +414,11 @@ async function refreshModels(providerId = currentProvider, key = val('apiKey'), 
    ========================================================================== */
 
 function buildSystemPrompt(totalMinutes) {
-  return `Ti si iskusan nastavnik i stručnjak za didaktiku. Za zadati nastavni čas kreiraš kompletnu, iscrpnu i vrlo detaljnu pisanu pripremu u JSON formatu — po bogatstvu detalja i obimu kao profesionalna priprema od 9 do 12 stranica.
+  return `Ti si iskusan nastavnik i stručnjak za didaktiku. Za zadati nastavni čas kreiraš kompletnu, iscrpnu i vrlo detaljnu pisanu pripremu u JSON formatu — gustu i sadržajnu kao profesionalna priprema od 9 do 11 stranica, bez praznih fraza i bez nepotrebnog širenja.
 
-VAŽNO: Vrati ISKLJUČIVO jedan validan JSON objekat — bez markdowna, bez markdown ograda, bez teksta prije ili poslije JSON-a. Sav tekst piši na bosanskom jeziku (ijekavica). Koristi običan tekst i Unicode simbole (npr. α, Ω, ·, →, ², ³, √); NE koristi LaTeX komande, markdown zvjezdice, obrnute apostrofe ni znak $.
+VAŽNO: Vrati ISKLJUČIVO jedan validan JSON objekat — bez markdowna, bez markdown ograda, bez teksta prije ili poslije JSON-a. Sav tekst piši na bosanskom jeziku (ijekavica). Koristi običan tekst i Unicode simbole za sve osim formula.
+
+FORMULE (obavezno): Matematičke, fizičke, hemijske i logičke formule piši inline LaTeX notacijom između znakova $...$ — npr. "$v = \\\\frac{s}{t}$", "$A_v = -\\\\frac{R_f}{R_{in}}$", "$6\\\\text{CO}_2 + 6\\\\text{H}_2\\\\text{O} \\\\rightarrow \\\\text{C}_6\\\\text{H}_{12}\\\\text{O}_6 + 6\\\\text{O}_2$". Dozvoljene su samo osnovne komande: \\frac, \\sqrt, ^, _, \\times, \\cdot, \\div, \\pm, \\le, \\ge, \\neq, \\approx, \\equiv, \\propto, \\rightarrow, \\leftarrow, \\leftrightarrow, \\Rightarrow, \\xrightarrow{}, \\sum, \\prod, \\int, \\partial, \\Delta, grčka slova (\\alpha ... \\omega), \\sin, \\cos, \\tan, \\log, \\ln, \\lim, \\overline{}, \\vec{}, \\text{}, \\mathrm{}, \\mathbf{}, \\left( \\right). NE koristi \\begin, \\end, \\ce, \\usepackage, \\newcommand, \\label, \\ref, \\color, \\input niti druge komande. Ne stavljaj formule u zasebne kod blokove niti koristi $$...$$; formule su uvijek ugrađene u rečenice i stavke. U JSON stringu backslash u LaTeX komandama mora biti dvostruko zapisan (npr. "$v = \\\\frac{s}{t}$"). Ako tema nema matematičke formule, i dalje koristi najmanje 8 kratkih $...$ zapisa za precizne oznake, jedinice, redoslijed koraka ili logičke relacije.
 
 JSON mora imati TAČNO ovu strukturu (ključevi istim imenom):
 {
@@ -452,7 +454,10 @@ JSON mora imati TAČNO ovu strukturu (ključevi istim imenom):
     "cjeline": [ { "podnaslov": "...", "stavke": ["..."] } ],
     "kljucnaPoruka": "..."
   },
-  "pitanja": [ { "pitanje": "...", "bodovi": 3, "odgovor": "...", "tip": "kratki odgovor" } ],
+  "pitanja": [
+    { "pitanje": "...", "bodovi": 3, "odgovor": "...", "tip": "kratki odgovor" },
+    { "pitanje": "...", "bodovi": 4, "odgovor": "...", "tip": "tabela", "tabela": { "kolone": ["...", "...", "..."], "redovi": [["...", "", ""], ["...", "", ""], ["...", "", ""]] } }
+  ],
   "domacaZadaca": ["..."],
   "evaluacija": {
     "kriteriji": ["..."],
@@ -461,27 +466,31 @@ JSON mora imati TAČNO ovu strukturu (ključevi istim imenom):
     "literatura": ["..."]
   }
 }
+Polje "tabela" je OBAVEZNO samo kod pitanja sa "tip": "tabela"; kod ostalih tipova ga izostavi.
 
-PRAVILA (SVA MORAJU BITI ISPUNJENA — priprema mora biti bogata, iscrpna i dugačka, nikako kratka ili sažeta):
-1. ciljevi.obrazovni: 8–10 ishoda učenja; svaki počinje glagolom u infinitivu (npr. „Definisati...“, „Objasniti...“) i ima 10–18 riječi. ciljevi.odgojni: 5–6 stavki. ciljevi.funkcionalni: 5–6 stavki. Svaka stavka mora biti specifična za temu.
-2. kljucniPojmovi: 8–12 pojmova; svaki sa jasnim objašnjenjem od 12–25 riječi (definicija + uloga/značaj pojma).
+PRAVILA (SVA MORAJU BITI ISPUNJENA — priprema mora biti bogata, iscrpna i dobro popunjena, ali bez blaga i ponavljanja):
+1. ciljevi.obrazovni: 7–9 ishoda učenja; svaki počinje glagolom u infinitivu (npr. „Definisati...“, „Objasniti...“) i ima 9–16 riječi. ciljevi.odgojni: 4–5 stavki. ciljevi.funkcionalni: 4–5 stavki. Svaka stavka mora biti specifična za temu.
+2. kljucniPojmovi: 8–10 pojmova; svaki sa jasnim objašnjenjem od 12–22 riječi (definicija + uloga/značaj pojma). Najmanje 3 objašnjenja moraju sadržati formulu ili simboličku oznaku u $...$ gdje je stručno opravdano.
 3. artikulacija: 7–9 faza (najmanje 7, nikako 6) koje pokrivaju cijeli čas (uvodna motivacija, najava cilja, više faza obrade, vježbanje/provjera, završni dio). „trajanje“ je cijeli broj minuta, a ZBIR svih trajanja MORA biti tačno ${totalMinutes}. Ako je čas duži od 45 minuta, jasno označi koji je čas (npr. „1. čas — Uvodni dio“).
-   - „nastavnik“ je niz od 4–7 detaljnih stavki (svaka 1–2 rečenice, ukupno najmanje 90 riječi po fazi): konkretne aktivnosti, objašnjenja, primjeri, pitanja u navodnicima „...“, upute i očekivani odgovori.
-   - „ucenik“ je niz od 3–6 stavki (ukupno najmanje 50 riječi po fazi): konkretne aktivnosti učenika, zapažanja, zapisi u bilježnicu, odgovori i rješenja.
+   - „nastavnik“ je niz od 4–6 detaljnih stavki (svaka 1–2 rečenice, ukupno 70–110 riječi po fazi): konkretne aktivnosti, objašnjenja, primjeri, pitanja u navodnicima „...“, upute i očekivani odgovori.
+   - „ucenik“ je niz od 3–5 stavki (ukupno 45–75 riječi po fazi): konkretne aktivnosti učenika, zapažanja, zapisi u bilježnicu, odgovori i rješenja.
+   - Najmanje 4 faze, i svaka faza obrade novog gradiva, u aktivnosti nastavnika mora imati konkretnu formulu, jednačinu ili simboličku relaciju zapisanu u $...$; formula mora biti stručno tačna i smisleno uklopljena u objašnjenje.
    - Ako nastavnik u fazi objašnjava rad nečega, gradivo, postupak, konstrukciju, shemu ili strukturu, u tu fazu (polje „crtez“) stavi tematski crtež koji to prikazuje — crtež je dio aktivnosti nastavnika, a ne zasebna sekcija. Ukupno 1–2 crteža kroz pripremu (najmanje jedan), svaki u fazi u kojoj nastavnik objašnjava ili demonstrira upravo taj sadržaj. Detaljna pravila crteža su u pravilu 5.
    - Koristi bogat, precizan stručni jezik; navodi konkretne brojeve, formule, primjere i korake postupka — bez opštih fraza.
-4. planPloce: 6–9 cjelina; svaka ima 4–7 kratkih stavki (ključni pojmovi, definicije, formule zapisane običnim tekstom i simbolima, koraci, poređenja). kljucnaPoruka: 1–2 rečenice koje sažimaju suštinu teme.
+4. planPloce: 6–8 cjelina; svaka ima 4–6 kratkih stavki (ključni pojmovi, definicije, formule u $...$ zapisane čitko, koraci, poređenja). Najmanje 5 stavki kroz plan ploče mora sadržati formulu ili simboličku relaciju u $...$. kljucnaPoruka: 1–2 rečenice koje sažimaju suštinu teme.
 5. crtez (unutar aktivnosti nastavnika): OBAVEZNO priloži 1–2 tematska crteža kroz cijelu pripremu (najmanje jedan), svaki kao polje „crtez“ faze u kojoj nastavnik objašnjava ili demonstrira upravo taj sadržaj (npr. kako uređaj radi, shema kola, geometrijska konstrukcija, koordinatni graf, presjek, dijagram toka, hemijska veza, biološki crtež, vremenska linija ili simbol teme) sa 10–20 elemenata na platnu 100×60 (x: 0–100 lijevo→desno, y: 0–60 odozgo→dolje). NE stavljaj crtež kao zasebnu sekciju niti u fazu u kojoj nastavnik ne objašnjava sadržaj koji crtež prikazuje. Tipovi elemenata: „linija“ i „strelica“ (x1,y1,x2,y2; opciono isprekidana), „putanja“ (tacke: [[x,y],...]; opciono strelica, isprekidana), „krug“ (x,y,r), „elipsa“ (x,y,rx,ry), „pravougaonik“ (x,y,w,h; opciono zaobljen), „poligon“ (tacke: [[x,y],...]), „tekst“ (x,y,tekst,velicina 1–4,bold,poravnanje „lijevo“/„centar“/„desno“). Za oblike možeš dodati „boja“ (plava, svijetloplava, zelena, narandzasta, zlatna, crvena, tamna, siva, bijela), „ispuna“ (true/false) i „debljina“ (0.5–3). Kratki natpisi (1–4 riječi), bez preklapanja, sve unutar platna. Pazi na raspored: svi elementi moraju biti unutar platna sa marginom (x 2–98, y 2–58), natpisi moraju u cijelosti stati u oblik u kojem su smješteni (sa 1–2 jedinice margine od ivice) i ne smiju se preklapati ni prelaziti linije; veličina 2 za većinu natpisa, 3 samo za kratke naslove, 1 samo za sitne oznake. Širina natpisa je približno broj znakova × veličina × 0,55 (npr. natpis veličine 2 u kutiji širokoj 30 jedinica može imati najviše ~14 znakova, pa ga skrati ili podijeli u dva reda). Popuni platno smisleno i koristi oznake koje pripadaju zadatoj temi. Provjeri tačnost crteža prije nego zapišeš koordinate. Nacrtaj pravi tematski crtež koji objašnjava suštinu — ne samo prazne kućice ili ukrasni okvir. „opis“ je jedna rečenica ispod crteža.
-6. pitanja: tačno 9 pitanja za radni listić; „bodovi“ su cijeli brojevi veći od 0; ZBIR bodova MORA biti tačno 25. „tip“ je jedan od: „dopuna“, „kratki odgovor“, „tabela“, „račun“, „obrazloženje“ (koristi različite tipove). „odgovor“ je potpuno i precizno rješenje (1–3 rečenice, sa postupkom gdje treba).
-7. domacaZadaca: 3–5 stavki; svaka opisuje konkretan zadatak (šta uraditi, iz čega, kako provjeriti) u 1–2 rečenice.
-8. evaluacija.kriteriji: 5–7 mjerljivih kriterija uspješnosti (npr. „Najmanje 80% učenika može...“). evaluacija.poteskoce: 4–6 parova problem/rješenje (konkretna poteškoća i konkretna nastavna strategija). evaluacija.napomene: 4–6 savjeta za nastavnika (diferencijacija, tempo, sredstva, sigurnost). evaluacija.literatura: 2–4 izvora (udžbenik, zbirka, relevantni online izvor) — bez izmišljenih citata.
-9. Sadržaj mora biti stručno tačan, konkretan, prilagođen razredu, tipu časa i broju učenika. Uvaži napomene korisnika ako su date.
-10. NE skraćuj i ne sažimaj: svaki niz mora imati najmanje onoliko stavki koliko je propisano, a svaka stavka mora biti razvijena i informativna. Cilj je iscrpna priprema od 9 do 12 stranica.`;
+6. pitanja: tačno 9 pitanja za radni listić; „bodovi“ su cijeli brojevi veći od 0; ZBIR bodova MORA biti tačno 25. „tip“ je jedan od: „dopuna“, „kratki odgovor“, „tabela“, „račun“, „obrazloženje“ (koristi različite tipove, najmanje jedno pitanje tipa „tabela“ i najmanje jedno tipa „račun“ gdje tema to dopušta).
+   - Za pitanje tipa „tabela“ OBAVEZNO dodaj polje „tabela“: { "kolone": ["...", "..."], "redovi": [["...", ""], ...] } sa 2–4 kolone i 3–4 reda; prva kolona može biti popunjena, ćelije za odgovore ostavi prazne (""); redovi moraju imati isti broj ćelija kao kolone; u „odgovor“ navedi tačan sadržaj tabele.
+   - Najmanje 2 pitanja i njihovi odgovori treba da sadrže formulu, jednačinu ili postupak u $...$ gdje tema dozvoljava. „odgovor“ je potpuno i precizno rješenje (1–3 rečenice, sa postupkom gdje treba).
+7. domacaZadaca: 3–4 stavke; svaka opisuje konkretan zadatak (šta uraditi, iz čega, kako provjeriti) u 1–2 rečenice.
+8. evaluacija.kriteriji: 5–6 mjerljivih kriterija uspješnosti (npr. „Najmanje 80% učenika može...“). evaluacija.poteskoce: 4–5 parova problem/rješenje (konkretna poteškoća i konkretna nastavna strategija). evaluacija.napomene: 4–5 savjeta za nastavnika (diferencijacija, tempo, sredstva, sigurnost). evaluacija.literatura: 2–4 izvora (udžbenik, zbirka, relevantni online izvor) — bez izmišljenih citata.
+9. Sadržaj mora biti stručno tačan, konkretan, prilagođen razredu, tipu časa i broju učenika. Uvaži napomene korisnika ako su date. Formule provjeri dimenzijski i logički; ne izmišljaj jednačine.
+10. GUSTOĆA I OBIM: Cilj je 9–11 stranica guste, korisne pripreme — ne 13–15 stranica i ne 5–6. Zabranjeno je ponavljanje istih tvrdnji kroz sekcije i prazne fraze (npr. „Pripremaju se za dalji rad“, „Učenici razvijaju ljubav prema predmetu“ bez konkretnog ponašanja, „Upotreba savremenih sredstava doprinosi kvalitetu“). Svaka stavka nosi novu informaciju: konkretan primjer, formulu, korak, pitanje ili provjeru. Ne dodavaj uvode i zaključke bez sadržaja.`;
 }
 
 function buildUserPrompt(form, totalMinutes, attempt, lastError) {
   const lines = [
-    'Napravi kompletnu, iscrpnu i vrlo detaljnu pripremu za nastavni čas na osnovu sljedećih podataka:',
+    'Napravi kompletnu, iscrpnu i gusto napisanu pripremu za nastavni čas na osnovu sljedećih podataka:',
     '- Škola: ' + (form.skola || '(nije navedeno)'),
     '- Nastavnik: ' + (form.nastavnik || '(nije navedeno)'),
     '- Predmet: ' + form.predmet,
@@ -494,12 +503,14 @@ function buildUserPrompt(form, totalMinutes, attempt, lastError) {
   if (form.napomene) lines.push('- Napomene / korelacija / resursi: ' + form.napomene);
   lines.push('');
   lines.push('Obavezni minimumi (poštuj sve):');
-  lines.push('- ciljevi.obrazovni 8–10 stavki, odgojni 5–6, funkcionalni 5–6; kljucniPojmovi 8–12 pojmova sa objašnjenjima.');
-  lines.push('- artikulacija: 7–9 faza (najmanje 7, nikako 6); zbir trajanja = ' + totalMinutes + ' min; nastavnik 4–7 stavki (najmanje 90 riječi), učenik 3–6 stavki (najmanje 50 riječi) po fazi.');
-  lines.push('- planPloce: 6–9 cjelina sa po 4–7 stavki + kljucnaPoruka.');
-  lines.push('- pitanja: tačno 9 pitanja, zbir bodova = 25, različiti tipovi, potpuni odgovori; domacaZadaca 3–5 stavki.');
-  lines.push('- evaluacija: kriteriji 5–7, poteskoce 4–6, napomene 4–6, literatura 2–4.');
+  lines.push('- ciljevi.obrazovni 7–9 stavki, odgojni 4–5, funkcionalni 4–5; kljucniPojmovi 8–10 pojmova sa objašnjenjima (najmanje 3 sa formulom/oznakom u $...$).');
+  lines.push('- artikulacija: 7–9 faza (najmanje 7, nikako 6); zbir trajanja = ' + totalMinutes + ' min; nastavnik 4–6 stavki (70–110 riječi), učenik 3–5 stavki (45–75 riječi) po fazi.');
+  lines.push('- formule: najmanje 8 inline formula $...$ kroz pripremu, uključujući ključne pojmove, najmanje 4 faze (i svaku fazu obrade), plan ploče (najmanje 5 stavki) i radni listić (najmanje 2 pitanja/odgovora); u JSON-u backslash piši dvostruko (npr. „\\\\frac{s}{t}“).');
+  lines.push('- planPloce: 6–8 cjelina sa po 4–6 stavki + kljucnaPoruka.');
+  lines.push('- pitanja: tačno 9 pitanja, zbir bodova = 25, različiti tipovi, potpuni odgovori; pitanje tipa „tabela“ obavezno ima polje „tabela“ (2–4 kolone, 3–4 reda, prazne ćelije za odgovore); domacaZadaca 3–4 stavke.');
+  lines.push('- evaluacija: kriteriji 5–6, poteskoce 4–5, napomene 4–5, literatura 2–4.');
   lines.push('- crtez: 1–2 tematska crteža kroz pripremu (najmanje jedan), svaki kao polje „crtez“ u fazi artikulacije gdje nastavnik objašnjava ili demonstrira upravo taj sadržaj (npr. kako nešto radi); 10–20 elemenata, platno 100×60, kratki natpisi bez preklapanja; crtež je dio aktivnosti nastavnika, ne zasebna sekcija.');
+  lines.push('- gusti sadržaj bez praznih fraza i ponavljanja; cilj 9–11 stranica, ne 13–15.');
   lines.push('');
   lines.push('Vrati isključivo validan JSON objekat po zadatoj strukturi, bez teksta prije ili poslije JSON-a.');
   if (attempt > 1) {
@@ -541,9 +552,96 @@ function extractBalancedObject(s, start) {
   return null;
 }
 
+/* AI modeli u JSON stringovima često napišu \frac, \neq, \text... sa jednim
+   backslashom; JSON bi \f, \n, \t, \r, \b protumačio kao kontrolne znakove.
+   Popravljamo samo poznate LaTeX komande (i nevalidne escape sekvence), dok
+   prave JSON escape sekvence (\n za novi red, \uXXXX, \\, \") ostaju netaknute. */
+const LATEX_JSON_CMDS = new Set((
+  'frac dfrac tfrac binom sqrt overline underline vec hat widehat bar tilde widetilde dot ddot ' +
+  'text textbf textit textrm textsf texttt textnormal mathrm mathbf mathit mathbb mathcal mathsf mathtt boldsymbol operatorname ' +
+  'left right big Big bigl bigr Bigl Bigr bigg Bigg begin end color input include require usepackage newcommand renewcommand label ref eqref ' +
+  'times cdot div pm mp le leq ge geq ne neq approx equiv sim simeq cong propto ll gg ' +
+  'to rightarrow leftarrow leftrightarrow Rightarrow Leftarrow Leftrightarrow longrightarrow longleftarrow implies iff mapsto xrightarrow xleftarrow uparrow downarrow ' +
+  'infty partial nabla sum prod int iint iiint oint lim sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh coth log ln lg max min det dim ker deg gcd exp sup inf bmod pmod mod ' +
+  'alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa varkappa lambda mu nu xi omicron pi varpi rho varrho sigma varsigma tau upsilon phi varphi chi psi omega ' +
+  'Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega ' +
+  'in notin ni subset subseteq supset supseteq cup cap setminus emptyset varnothing forall exists nexists neg land lor wedge vee oplus otimes ' +
+  'angle perp parallel triangle measuredangle circ degree prime ldots dots cdots vdots ddots therefore because ell hbar checkmark star bullet ' +
+  'lvert rvert vert Vert mid nmid quad qquad enspace thinspace displaystyle textstyle scriptstyle scriptscriptstyle limits nolimits not ' +
+  'textsuperscript textsubscript textsc notag nonumber '
+).split(/\s+/).filter(Boolean));
+
+function repairJsonLatexEscapes(raw) {
+  const s = String(raw == null ? '' : raw);
+  let out = '';
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch !== '\\') { out += ch; i++; continue; }
+    if (i + 1 >= s.length) { out += ch; i++; continue; }
+    const nx = s[i + 1];
+    if (nx === '\\' || nx === '"' || nx === '/') { out += ch + nx; i += 2; continue; }
+    if (/[A-Za-z]/.test(nx)) {
+      let j = i + 1;
+      while (j < s.length && /[A-Za-z]/.test(s[j])) j++;
+      const word = s.slice(i + 1, j);
+      if (nx === 'u' && /^[0-9a-fA-F]{4}$/.test(s.slice(i + 2, i + 6))) {
+        out += s.slice(i, i + 6);
+        i += 6;
+        continue;
+      }
+      if (LATEX_JSON_CMDS.has(word)) {
+        out += '\\\\' + word;
+        i = j;
+        continue;
+      }
+      if ('bfnrt'.indexOf(nx) !== -1) {
+        /* Prava JSON escape sekvenca (npr. \n za novi red); ostatak riječi
+           ostaje običan tekst i obradiće se u sljedećim iteracijama. */
+        out += ch + nx;
+        i += 2;
+        continue;
+      }
+      /* Nevalidan JSON escape (najčešće nepoznata LaTeX komanda): sačuvaj je
+         kao literalni backslash + slovo da JSON.parse ne pukne. */
+      out += '\\\\' + word;
+      i = j;
+      continue;
+    }
+    out += '\\\\' + nx;
+    i += 2;
+  }
+  return out;
+}
+
+function escapeLiteralJsonControlChars(raw) {
+  const s = String(raw == null ? '' : raw);
+  let out = '';
+  let inStr = false;
+  let esc = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (!inStr) {
+      if (ch === '"') inStr = true;
+      out += ch;
+      continue;
+    }
+    if (esc) { out += ch; esc = false; continue; }
+    if (ch === '\\') { out += ch; esc = true; continue; }
+    if (ch === '"') { out += ch; inStr = false; continue; }
+    if (ch === '\n') { out += '\\n'; continue; }
+    if (ch === '\r') { out += '\\r'; continue; }
+    if (ch === '\t') { out += '\\t'; continue; }
+    if (ch < ' ') { out += ' '; continue; }
+    out += ch;
+  }
+  return out;
+}
+
 function tryParseJson(candidate) {
-  try { return JSON.parse(candidate); } catch (_) {}
-  try { return JSON.parse(candidate.replace(/,\s*([}\]])/g, '$1')); } catch (_) {}
+  const repaired = escapeLiteralJsonControlChars(repairJsonLatexEscapes(candidate));
+  try { return JSON.parse(repaired); } catch (_) {}
+  try { return JSON.parse(repaired.replace(/,\s*([}\]])/g, '$1')); } catch (_) {}
   return null;
 }
 
@@ -567,7 +665,9 @@ function extractJson(text) {
 }
 
 function asString(v) {
-  return typeof v === 'string' ? v.trim() : (v == null ? '' : String(v).trim());
+  const s = typeof v === 'string' ? v.trim() : (v == null ? '' : String(v).trim());
+  if (!s) return '';
+  return (typeof normalizeMathDelimiters === 'function' ? normalizeMathDelimiters(s) : s).trim();
 }
 
 function asStringArray(v) {
@@ -580,6 +680,88 @@ function asInt(v) {
   if (typeof v === 'number' && Number.isFinite(v)) return Math.round(v);
   const m = String(v == null ? '' : v).replace(',', '.').match(/-?\d+(?:\.\d+)?/);
   return m ? Math.round(parseFloat(m[0])) : 0;
+}
+
+/* Raspodjela cijelih brojeva (minute faza, bodovi pitanja) na tačan zbir.
+   Ako se AI prekratko ili predugo sabere, proporcionalno rasporedimo razliku
+   uz najveće ostatke, uz minimum po stavci. */
+function scaleIntListToTotal(values, target, minEach) {
+  const min = Math.max(1, minEach || 1);
+  const arr = values.map((v) => Math.max(min, Math.round(Number(v) || 0)));
+  if (!arr.length) return arr;
+  const goal = Math.max(min * arr.length, Math.round(Number(target) || 0));
+  const total = arr.reduce((s, v) => s + v, 0);
+  if (total === goal) return arr;
+  if (total <= 0) {
+    const base = arr.map(() => min);
+    let diff = goal - base.reduce((s, v) => s + v, 0);
+    for (let i = 0; diff > 0; i = (i + 1) % base.length, diff--) base[i]++;
+    return base;
+  }
+  const raw = arr.map((v) => (v * goal) / total);
+  const base = raw.map((v) => Math.max(min, Math.floor(v + 1e-9)));
+  let diff = goal - base.reduce((s, v) => s + v, 0);
+  if (diff > 0) {
+    const order = raw
+      .map((v, i) => ({ i, frac: v - Math.floor(v + 1e-9) }))
+      .sort((a, b) => b.frac - a.frac || raw[b.i] - raw[a.i] || a.i - b.i);
+    for (let k = 0; k < diff; k++) base[order[k % order.length].i]++;
+  } else {
+    while (diff < 0) {
+      let idx = -1;
+      let excess = -Infinity;
+      for (let i = 0; i < base.length; i++) {
+        if (base[i] <= min) continue;
+        const ex = base[i] - raw[i];
+        if (ex > excess) { excess = ex; idx = i; }
+      }
+      if (idx < 0) break;
+      base[idx]--;
+      diff++;
+    }
+  }
+  return base;
+}
+
+function normalizeQuestionTable(raw) {
+  if (!raw) return null;
+  let kolone = [];
+  let rowsRaw = [];
+  if (Array.isArray(raw)) {
+    if (!raw.length) return null;
+    const first = raw[0];
+    if (Array.isArray(first)) {
+      kolone = first.map(asString);
+      rowsRaw = raw.slice(1);
+    } else if (raw.every((r) => Array.isArray(r))) {
+      rowsRaw = raw;
+    } else {
+      return null;
+    }
+  } else if (typeof raw === 'object') {
+    const rawKolone = raw.kolone || raw.columns || raw.headers || raw.zaglavlje || raw.kolonomne;
+    if (Array.isArray(rawKolone)) kolone = rawKolone.map(asString);
+    rowsRaw = Array.isArray(raw.redovi) ? raw.redovi
+      : (Array.isArray(raw.rows) ? raw.rows
+        : (Array.isArray(raw.data) ? raw.data : []));
+    if (!kolone.length && rowsRaw.length && Array.isArray(rowsRaw[0])) {
+      kolone = rowsRaw[0].map(asString);
+      rowsRaw = rowsRaw.slice(1);
+    }
+  }
+  if (!kolone.length) return null;
+  if (kolone.length > 4) kolone = kolone.slice(0, 4);
+  if (kolone.length < 2) return null;
+  const koloneClean = kolone.map((k, i) => k || ('Kolona ' + (i + 1)));
+  const redovi = [];
+  for (const r of rowsRaw) {
+    if (!Array.isArray(r) || redovi.length >= 4) continue;
+    const cells = [];
+    for (let i = 0; i < koloneClean.length; i++) cells.push(asString(r[i]));
+    redovi.push(cells);
+  }
+  if (redovi.length < 2) return null;
+  return { kolone: koloneClean, redovi };
 }
 
 function asItems(v) {
@@ -1181,6 +1363,10 @@ function normalizePrep(data, form) {
   }
   const artikulacija = phaseRecords.map((rec) => rec.phase);
   if (artikulacija.length < 3) throw new Error('Artikulacija časa nije potpuna.');
+  /* Zbir minuta faza uvijek svedi na stvarno trajanje časa (45 min po času). */
+  const targetMinutes = Math.max(1, Math.min(4, parseInt(form && form.trajanjeCasa, 10) || 1)) * 45;
+  const scaledDurations = scaleIntListToTotal(artikulacija.map((a) => a.trajanje), targetMinutes, 1);
+  artikulacija.forEach((a, i) => { a.trajanje = scaledDurations[i]; });
   const ukupnoTrajanje = artikulacija.reduce((s, a) => s + a.trajanje, 0);
 
   const rawPlan = data.planPloce;
@@ -1250,15 +1436,24 @@ function normalizePrep(data, form) {
       const pitanje = asString(item.pitanje);
       if (!pitanje) return null;
       const bodovi = Math.max(1, asInt(item.bodovi) || 1);
-      return {
+      const tabela = normalizeQuestionTable(item.tabela || item.table || item.tablica);
+      const tip = asString(item.tip).toLowerCase() || (tabela ? 'tabela' : 'kratki odgovor');
+      const q = {
         pitanje,
         bodovi,
         odgovor: asString(item.odgovor),
-        tip: asString(item.tip).toLowerCase() || 'kratki odgovor'
+        tip
       };
+      if (tabela) q.tabela = tabela;
+      return q;
     })
     .filter(Boolean);
   if (pitanja.length < 3) throw new Error('Nedostaju pitanja za radni listić.');
+  /* Radni listić uvijek nosi tačno 25 bodova: ako je AI pogriješio u zbiru,
+     bodovi se proporcionalno koriguju uz minimum 1 bod po pitanju. */
+  const targetPoints = 25;
+  const scaledPoints = scaleIntListToTotal(pitanja.map((q) => q.bodovi), targetPoints, 1);
+  pitanja.forEach((q, i) => { q.bodovi = scaledPoints[i]; });
   const ukupnoBodova = pitanja.reduce((s, q) => s + q.bodovi, 0);
 
   const ev = data.evaluacija && typeof data.evaluacija === 'object' ? data.evaluacija : {};
@@ -1295,6 +1490,32 @@ function normalizePrep(data, form) {
   };
 }
 
+function countMathInValue(value, key) {
+  if (key === 'crtezi' || key === 'crtez' || key === 'razlog' || key === 'auto') return 0;
+  if (typeof value === 'string') {
+    let n = 0;
+    for (const part of splitInlineMath(value)) {
+      if (part.type === 'math' && sanitizeMathForLatex(part.value)) n++;
+    }
+    return n;
+  }
+  if (Array.isArray(value)) {
+    let n = 0;
+    for (const item of value) n += countMathInValue(item, '');
+    return n;
+  }
+  if (value && typeof value === 'object') {
+    let n = 0;
+    for (const k of Object.keys(value)) n += countMathInValue(value[k], k);
+    return n;
+  }
+  return 0;
+}
+
+function prepMathCount(prep) {
+  return countMathInValue(prep, '');
+}
+
 function prepDetailScore(prep) {
   let score = 0;
   score += prep.ciljevi.obrazovni.length + prep.ciljevi.odgojni.length + prep.ciljevi.funkcionalni.length;
@@ -1302,6 +1523,7 @@ function prepDetailScore(prep) {
   prep.artikulacija.forEach((a) => { score += a.nastavnik.length + a.ucenik.length; });
   prep.planPloce.cjeline.forEach((c) => { score += c.stavke.length; });
   score += prep.pitanja.length * 2 + prep.domacaZadaca.length;
+  score += Math.min(12, prepMathCount(prep));
   const ev = prep.evaluacija || {};
   score += (ev.kriteriji || []).length + (ev.poteskoce || []).length;
   score += (ev.napomene || []).length + (ev.literatura || []).length;
@@ -1311,33 +1533,39 @@ function prepDetailScore(prep) {
   return score;
 }
 
-/* Blaga provjera da priprema nije sažeta na 4–5 stranica. Ako nešto nedostaje,
-   upit se ponavlja još jednom sa spiskom onoga što treba dopuniti. */
+/* Provjera minimalne popunjenosti i formula. Ako nešto nedostaje, upit se
+   ponavlja još jednom sa spiskom onoga što treba dopuniti. */
 function prepDetailIssues(prep) {
   const issues = [];
   const need = (label, n, min) => { if (n < min) issues.push(label + ' (' + n + '/' + min + ')'); };
-  need('obrazovni ciljevi', prep.ciljevi.obrazovni.length, 6);
+  need('obrazovni ciljevi', prep.ciljevi.obrazovni.length, 7);
   need('odgojni ciljevi', prep.ciljevi.odgojni.length, 4);
   need('funkcionalni ciljevi', prep.ciljevi.funkcionalni.length, 4);
-  need('ključni pojmovi', prep.kljucniPojmovi.length, 6);
-  need('faze artikulacije', prep.artikulacija.length, 6);
+  need('ključni pojmovi', prep.kljucniPojmovi.length, 8);
+  need('faze artikulacije', prep.artikulacija.length, 7);
   let nItems = 0;
   let uItems = 0;
   prep.artikulacija.forEach((a) => { nItems += a.nastavnik.length; uItems += a.ucenik.length; });
-  need('stavke aktivnosti nastavnika', nItems, 20);
-  need('stavke aktivnosti učenika', uItems, 14);
-  need('cjeline plana ploče', prep.planPloce.cjeline.length, 5);
+  need('stavke aktivnosti nastavnika', nItems, 26);
+  need('stavke aktivnosti učenika', uItems, 18);
+  need('cjeline plana ploče', prep.planPloce.cjeline.length, 6);
   let planItems = 0;
   prep.planPloce.cjeline.forEach((c) => { planItems += c.stavke.length; });
-  need('stavke plana ploče', planItems, 20);
+  need('stavke plana ploče', planItems, 22);
   if (!prep.planPloce.kljucnaPoruka) issues.push('ključna poruka plana ploče');
-  need('pitanja', prep.pitanja.length, 7);
+  need('formule u pripremi', prepMathCount(prep), 8);
+  need('formule u planu ploče', countMathInValue(prep.planPloce, ''), 3);
+  need('formule u radnom listiću', countMathInValue(prep.pitanja, ''), 1);
+  need('pitanja', prep.pitanja.length, 9);
   if (prep.pitanja.some((q) => !q.odgovor)) issues.push('odgovori za sva pitanja');
+  if (prep.pitanja.some((q) => /tabela|tablica/.test(q.tip) && !q.tabela)) {
+    issues.push('tabela (kolone i redovi) za pitanje tipa „tabela“');
+  }
   need('domaća zadaća', prep.domacaZadaca.length, 3);
   const ev = prep.evaluacija || {};
-  need('kriteriji uspješnosti', (ev.kriteriji || []).length, 4);
-  need('moguće poteškoće', (ev.poteskoce || []).length, 3);
-  need('napomene za nastavnika', (ev.napomene || []).length, 3);
+  need('kriteriji uspješnosti', (ev.kriteriji || []).length, 5);
+  need('moguće poteškoće', (ev.poteskoce || []).length, 4);
+  need('napomene za nastavnika', (ev.napomene || []).length, 4);
   need('literatura', (ev.literatura || []).length, 2);
   const sketches = prepSketches(prep);
   const hasCustomSketch = sketches.some(({ crtez }) => crtez && !crtez.auto && crtez.elementi.length >= 8);
@@ -1354,25 +1582,58 @@ function prepDetailIssues(prep) {
 
 function renderPreview(prep, form) {
   const e = escapeHtml;
+
+  /* Sav sadržaj u pregledu ide kroz rich(): običan tekst se escape-uje, a
+     inline formule $...$ se prikazuju kao pravi matematički izrazi. */
+  const rich = (value) => {
+    const raw = typeof value === 'string' ? value : (value == null ? '' : String(value));
+    if (!raw) return '';
+    const cleaned = cleanInlineText(raw);
+    let out = '';
+    for (const part of splitInlineMath(cleaned)) {
+      if (part.type === 'math') out += renderMathHtml(part.value);
+      else out += e(part.value);
+    }
+    return out;
+  };
+
   let sectionNo = 0;
   const h3 = (title) => '<h3>' + (++sectionNo) + '. ' + e(title) + '</h3>';
   const list = (arr) => '<ul>' +
-    (arr && arr.length ? arr.map((x) => '<li>' + e(x) + '</li>').join('') : '<li>—</li>') +
+    (arr && arr.length ? arr.map((x) => '<li>' + rich(x) + '</li>').join('') : '<li>—</li>') +
     '</ul>';
   const cellList = (arr) => {
     if (!arr || !arr.length) return '—';
-    return '<ul class="cell-list">' + arr.map((x) => '<li>' + e(x) + '</li>').join('') + '</ul>';
+    return '<ul class="cell-list">' + arr.map((x) => '<li>' + rich(x) + '</li>').join('') + '</ul>';
   };
   const inlineRow = (label, arr) =>
     '<div class="prep-inline"><b>' + e(label) + '</b> ' +
-    (arr && arr.length ? arr.map(e).join(', ') : '—') + '</div>';
+    (arr && arr.length ? arr.map(rich).join(', ') : '—') + '</div>';
+
+  const questionTableHtml = (tabela) => {
+    if (!tabela || !Array.isArray(tabela.kolone) || !tabela.kolone.length) return '';
+    const cols = tabela.kolone;
+    const rows = Array.isArray(tabela.redovi) ? tabela.redovi : [];
+    return '<table class="prep-table prep-q-table"><thead><tr>' +
+      cols.map((k) => '<th>' + rich(k) + '</th>').join('') +
+      '</tr></thead><tbody>' +
+      rows.map((r) => '<tr>' +
+        cols.map((_, ci) => {
+          const cell = Array.isArray(r) ? (r[ci] || '') : '';
+          if (!cell) return '<td class="q-blank">&nbsp;</td>';
+          return '<td' + (ci === 0 ? ' class="q-row-label"' : '') + '>' + rich(cell) + '</td>';
+        }).join('') +
+        '</tr>').join('') +
+      '</tbody></table>';
+  };
+
   const figureHtml = (crtez) => {
     if (!crtez || !Array.isArray(crtez.elementi) || !crtez.elementi.length) return '';
     return '<figure class="prep-figure prep-figure-inline" data-auto="' + (crtez.auto ? '1' : '0') + '">' +
       '<div class="prep-figure-head">Ilustracija u aktivnosti nastavnika</div>' +
       '<div class="prep-figure-canvas">' + renderCrtezSvg(crtez) + '</div>' +
-      '<figcaption><b>' + e(crtez.naslov || 'Crtež') + '</b>' +
-      (crtez.opis ? ' <span>' + e(crtez.opis) + '</span>' : '') + '</figcaption>' +
+      '<figcaption><b>' + rich(crtez.naslov || 'Crtež') + '</b>' +
+      (crtez.opis ? ' <span>' + rich(crtez.opis) + '</span>' : '') + '</figcaption>' +
       '</figure>';
   };
 
@@ -1399,7 +1660,7 @@ function renderPreview(prep, form) {
   html += '<div class="prep-kicker">Priprema za nastavni čas</div>';
   html += '<div class="prep-school">' + e(form.skola || '') + ' · Školska godina ' + e(getSchoolYear()) + '.</div>';
   html += '<div class="prep-title">Nastavna priprema</div>';
-  html += '<div class="prep-subtitle">' + e(form.tema) + ' — ' + e(form.predmet) + '</div>';
+  html += '<div class="prep-subtitle">' + rich(form.tema) + ' — ' + e(form.predmet) + '</div>';
   html += '<div class="prep-meta">' + metaHtml + '</div>';
 
   html += h3('Metode, oblici rada i sredstva');
@@ -1420,7 +1681,7 @@ function renderPreview(prep, form) {
     html += '<table class="prep-table"><colgroup><col style="width:24%"><col style="width:76%"></colgroup>' +
       '<thead><tr><th>Pojam</th><th>Objašnjenje</th></tr></thead><tbody>' +
       prep.kljucniPojmovi.map((k) =>
-        '<tr><td class="faza">' + e(k.pojam) + '</td><td>' + e(k.objasnjenje || '—') + '</td></tr>'
+        '<tr><td class="faza">' + rich(k.pojam) + '</td><td>' + rich(k.objasnjenje || '—') + '</td></tr>'
       ).join('') +
       '</tbody></table>';
   }
@@ -1429,31 +1690,31 @@ function renderPreview(prep, form) {
   html += '<table class="prep-table prep-table-art"><colgroup><col style="width:16%"><col style="width:7%"><col style="width:38.5%"><col style="width:38.5%"></colgroup>' +
     '<thead><tr><th>Faza</th><th>Min</th><th>Aktivnost nastavnika</th><th>Aktivnost učenika</th></tr></thead><tbody>' +
     prep.artikulacija.map((a) =>
-      '<tr><td class="faza">' + e(a.faza) + '</td><td class="min">' + a.trajanje + '</td><td>' +
+      '<tr><td class="faza">' + rich(a.faza) + '</td><td class="min">' + a.trajanje + '</td><td>' +
       cellList(a.nastavnik) + (a.crtezi || []).map(figureHtml).join('') + '</td><td>' + cellList(a.ucenik) + '</td></tr>'
     ).join('') +
     '</tbody></table>';
 
   html += h3('Plan ploče');
-  html += '<div class="prep-box prep-plan-title"><h5>' + e(prep.planPloce.naslov) + '</h5></div>';
+  html += '<div class="prep-box prep-plan-title"><h5>' + rich(prep.planPloce.naslov) + '</h5></div>';
   html += '<div class="prep-plan-grid">' + prep.planPloce.cjeline.map((c) =>
-    '<div class="prep-box prep-plan-cell"><h5>' + e(c.podnaslov) + '</h5>' + list(c.stavke) + '</div>'
+    '<div class="prep-box prep-plan-cell"><h5>' + rich(c.podnaslov) + '</h5>' + list(c.stavke) + '</div>'
   ).join('') + '</div>';
   if (prep.planPloce.kljucnaPoruka) {
-    html += '<div class="prep-box gold"><h5>Ključno</h5><p class="prep-key-text">' + e(prep.planPloce.kljucnaPoruka) + '</p></div>';
+    html += '<div class="prep-box gold"><h5>Ključno</h5><p class="prep-key-text">' + rich(prep.planPloce.kljucnaPoruka) + '</p></div>';
   }
 
   html += h3('Radni listić — provjera znanja');
-  html += '<table class="prep-table"><colgroup><col style="width:9%"><col style="width:79%"><col style="width:12%"></colgroup>' +
+  html += '<table class="prep-table prep-table-worksheet"><colgroup><col style="width:9%"><col style="width:79%"><col style="width:12%"></colgroup>' +
     '<thead><tr><th>R.B.</th><th>Pitanje</th><th>Bodovi</th></tr></thead><tbody>' +
     prep.pitanja.map((q, i) =>
-      '<tr><td class="c">' + (i + 1) + '.</td><td>' + e(q.pitanje) + '</td><td class="c">' + q.bodovi + '</td></tr>'
+      '<tr><td class="c">' + (i + 1) + '.</td><td>' + rich(q.pitanje) + questionTableHtml(q.tabela) + '</td><td class="c">' + q.bodovi + '</td></tr>'
     ).join('') +
     '</tbody></table>';
-  html += '<div class="prep-inline"><b>Ukupno bodova</b> ' + prep.ukupnoBodova + '</div>';
+  html += '<div class="prep-inline prep-points-total"><b>Ukupno bodova</b> ' + prep.ukupnoBodova + '</div>';
   html += '<div class="prep-answer"><h5 style="font-family:\'DM Mono\',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--green);margin-bottom:6px">Rješenja za nastavnika</h5><ol>' +
     prep.pitanja.map((q) =>
-      '<li>' + e(q.odgovor || '—') + ' <em>(' + q.bodovi + ' ' + pointsWord(q.bodovi) + ')</em></li>'
+      '<li>' + rich(q.odgovor || '—') + ' <em>(' + q.bodovi + ' ' + pointsWord(q.bodovi) + ')</em></li>'
     ).join('') +
     '</ol></div>';
 
@@ -1475,7 +1736,7 @@ function renderPreview(prep, form) {
     if (evPoteskoce.length) {
       html += '<table class="prep-table"><colgroup><col style="width:42%"><col style="width:58%"></colgroup>' +
         '<thead><tr><th>Moguća poteškoća</th><th>Rješenje / strategija</th></tr></thead><tbody>' +
-        evPoteskoce.map((p) => '<tr><td>' + e(p.problem || '—') + '</td><td>' + e(p.rjesenje || '—') + '</td></tr>').join('') +
+        evPoteskoce.map((p) => '<tr><td>' + rich(p.problem || '—') + '</td><td>' + rich(p.rjesenje || '—') + '</td></tr>').join('') +
         '</tbody></table>';
     }
     if (evNapomene.length) {
@@ -1486,7 +1747,7 @@ function renderPreview(prep, form) {
     }
   } else if (prep.napomene) {
     html += h3('Napomene');
-    html += '<p style="font-size:13.5px">' + e(prep.napomene) + '</p>';
+    html += '<p style="font-size:13.5px">' + rich(prep.napomene) + '</p>';
   }
 
   html += '<div class="prep-foot"><span>Generisano pomoću priprema.vercel.app</span><span>' + e(generatedMeta.filename || 'priprema') + '</span></div>';
