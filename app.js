@@ -76,6 +76,8 @@ const LS_REMEMBER = 'priprema_remember';
 
 let currentProvider = DEFAULT_PROVIDER;
 let serverConfigured = {};
+let availableModels = [];
+let modelActiveIdx = -1;
 let generatedLatex = '';
 let generatedMeta = { filename: 'priprema', predmet: '', tema: '' };
 let texObjectUrl = null;
@@ -229,12 +231,93 @@ function selectProvider(id, persist) {
 }
 
 function renderModelOptions(providerId, models) {
-  const dl = $('modelList');
-  dl.innerHTML = models.map((m) => '<option value="' + escapeHtml(m) + '"></option>').join('');
+  availableModels = models.slice();
+  modelActiveIdx = -1;
+  closeModelList();
   const preferred = models[0] || (PROVIDERS[providerId] ? PROVIDERS[providerId].models[0] : '');
   $('modelHint').textContent = models.length
-    ? 'Preporuka: ' + preferred + ' · ' + models.length + ' ' + (models.length === 1 ? 'model' : 'modela') + ' u listi.'
+    ? 'Preporuka: ' + preferred + ' · ' + models.length + ' ' + (models.length === 1 ? 'model' : 'modela') + ' u listi (klikni na polje za sve).'
     : PROVIDERS[providerId].modelNote;
+}
+
+function modelOptionNodes() {
+  return Array.from($('modelList').querySelectorAll('.model-option'));
+}
+
+/* Gradi stavke padajuće liste; filter je prazan kada se lista otvara klikom
+   (tada se prikazuju svi modeli), a dok korisnik kuca lista se sužava. */
+function buildModelList(filter) {
+  const list = $('modelList');
+  const q = String(filter || '').trim().toLowerCase();
+  const items = q ? availableModels.filter((m) => m.toLowerCase().includes(q)) : availableModels;
+  const current = val('model');
+  modelActiveIdx = -1;
+  $('model').removeAttribute('aria-activedescendant');
+  if (!items.length) {
+    list.innerHTML = '<div class="model-empty">Nema modela koji odgovara upitu. Možeš upisati naziv ručno ili osvježiti listu.</div>';
+    return;
+  }
+  list.innerHTML = items.map((m, i) => {
+    const selected = m === current;
+    const badge = availableModels[0] === m ? '<span class="model-opt-badge">preporuka</span>' : '';
+    return '<div class="model-option' + (selected ? ' selected' : '') + '" role="option" id="model-opt-' + i +
+      '" data-value="' + escapeHtml(m) + '" aria-selected="' + (selected ? 'true' : 'false') + '">' +
+      '<span class="model-opt-name">' + escapeHtml(m) + '</span>' + badge +
+      '<span class="model-opt-check" aria-hidden="true">✓</span></div>';
+  }).join('');
+}
+
+function openModelList(showAll) {
+  const list = $('modelList');
+  const input = $('model');
+  buildModelList(showAll ? '' : input.value);
+  list.hidden = false;
+  list.scrollTop = 0;
+  $('modelCombo').classList.add('open');
+  input.setAttribute('aria-expanded', 'true');
+  const opts = modelOptionNodes();
+  if (!opts.length) return;
+  const idx = opts.findIndex((o) => o.dataset.value === val('model'));
+  if (idx >= 0) setModelActive(idx);
+}
+
+function closeModelList() {
+  const list = $('modelList');
+  if (!list) return;
+  list.hidden = true;
+  $('modelCombo').classList.remove('open');
+  $('model').setAttribute('aria-expanded', 'false');
+  $('model').removeAttribute('aria-activedescendant');
+  const active = list.querySelector('.model-option.active');
+  if (active) active.classList.remove('active');
+  modelActiveIdx = -1;
+}
+
+function setModelActive(idx) {
+  const opts = modelOptionNodes();
+  if (!opts.length) return;
+  const n = opts.length;
+  const next = idx < 0 ? n - 1 : idx >= n ? 0 : idx;
+  opts.forEach((o, i) => o.classList.toggle('active', i === next));
+  modelActiveIdx = next;
+  const input = $('model');
+  input.setAttribute('aria-activedescendant', opts[next].id);
+  const list = $('modelList');
+  const opt = opts[next];
+  if (opt.offsetTop < list.scrollTop) list.scrollTop = opt.offsetTop;
+  else if (opt.offsetTop + opt.offsetHeight > list.scrollTop + list.clientHeight) {
+    list.scrollTop = opt.offsetTop + opt.offsetHeight - list.clientHeight;
+  }
+}
+
+function chooseModel(value) {
+  const input = $('model');
+  input.value = value;
+  if (value) safeSet(MODEL_PREFIX + currentProvider, value);
+  else safeRemove(MODEL_PREFIX + currentProvider);
+  setTestResult('', '');
+  closeModelList();
+  try { input.focus({ preventScroll: true }); } catch (_) { input.focus(); }
 }
 
 function setRefreshBusy(busy) {
@@ -2345,11 +2428,80 @@ function bindEvents() {
     $('keyToggle').textContent = show ? 'Sakrij' : 'Prikaži';
   });
 
-  $('model').addEventListener('input', () => {
+  const modelInput = $('model');
+  modelInput.addEventListener('click', () => {
+    const wasOpen = !$('modelList').hidden;
+    openModelList(true);
+    // Prvi klik otvara sve modele i označava trenutni naziv, pa kucanje
+    // odmah pretražuje umjesto da dopisuje na postojeći model.
+    if (!wasOpen) {
+      try { modelInput.select(); } catch (_) {}
+    }
+  });
+  modelInput.addEventListener('input', () => {
     const m = val('model');
     if (m) safeSet(MODEL_PREFIX + currentProvider, m);
     else safeRemove(MODEL_PREFIX + currentProvider);
     setTestResult('', '');
+    openModelList(false);
+  });
+  modelInput.addEventListener('keydown', (e) => {
+    const isOpen = !$('modelList').hidden;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!isOpen) {
+        openModelList(true);
+        if (modelActiveIdx < 0) setModelActive(0);
+      } else {
+        setModelActive(modelActiveIdx + 1);
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!isOpen) {
+        openModelList(true);
+        if (modelActiveIdx < 0) setModelActive(modelOptionNodes().length - 1);
+      } else {
+        setModelActive(modelActiveIdx < 0 ? modelOptionNodes().length - 1 : modelActiveIdx - 1);
+      }
+    } else if (e.key === 'Home' && isOpen) {
+      e.preventDefault();
+      setModelActive(0);
+    } else if (e.key === 'End' && isOpen) {
+      e.preventDefault();
+      setModelActive(modelOptionNodes().length - 1);
+    } else if (e.key === 'Enter' && isOpen) {
+      const opts = modelOptionNodes();
+      if (modelActiveIdx >= 0 && opts[modelActiveIdx]) {
+        e.preventDefault();
+        chooseModel(opts[modelActiveIdx].dataset.value);
+      } else {
+        closeModelList();
+      }
+    } else if (e.key === 'Escape' && isOpen) {
+      e.preventDefault();
+      closeModelList();
+    } else if (e.key === 'Tab') {
+      closeModelList();
+    }
+  });
+  $('modelToggle').addEventListener('click', () => {
+    const isOpen = !$('modelList').hidden;
+    if (isOpen) closeModelList();
+    else {
+      try { modelInput.focus({ preventScroll: true }); } catch (_) { modelInput.focus(); }
+      openModelList(true);
+    }
+  });
+  $('modelList').addEventListener('mousedown', (e) => {
+    if (e.target.closest('.model-option')) e.preventDefault();
+  });
+  $('modelList').addEventListener('click', (e) => {
+    const opt = e.target.closest('.model-option');
+    if (opt) chooseModel(opt.dataset.value);
+  });
+  document.addEventListener('click', (e) => {
+    const combo = $('modelCombo');
+    if (combo && !combo.contains(e.target)) closeModelList();
   });
 
   $('testKeyBtn').addEventListener('click', testKey);

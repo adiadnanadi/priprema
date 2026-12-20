@@ -26,7 +26,7 @@ Aplikacija je rađena u vizualnom i funkcionalnom obliku projekta [mojapriprema]
 | **Mistral** | [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys) | `MISTRAL_API_KEY` | `mistral-medium-latest`, `mistral-small-latest`, `mistral-large-latest`, `ministral-8b-latest` |
 | **Cerebras** | [cloud.cerebras.ai](https://cloud.cerebras.ai) → API Keys | `CEREBRAS_API_KEY` | `gpt-oss-120b`, `qwen-3.8-27b`, `inkling-2-small` |
 
-> **Važno:** besplatni modeli se često mijenjaju (neki se ukinu ili preimenuju). Zato je naziv modela moguće ručno urediti, a dugme **„↻ Osvježi listu“** učitava trenutno dostupne modele direktno od provajdera koristeći tvoj ključ. Ako generisanje javi da model nije dostupan, klikni „↻ Osvježi listu“ i pokušaj ponovo.
+> **Važno:** besplatni modeli se često mijenjaju (neki se ukinu ili preimenuju). Zato je naziv modela moguće ručno urediti, a dugme **„↻ Osvježi listu“** učitava trenutno dostupne modele direktno od provajdera koristeći tvoj ključ. Klik na polje **Model** otvara padajuću listu svih dostupnih modela (strelicama gore/dolje biraš, kucanjem sužavaš listu, Enter potvrđuje, Esc zatvara), a odabrani model se pamti po provajderu. Ako generisanje javi da model nije dostupan, klikni „↻ Osvježi listu“ i pokušaj ponovo.
 
 ## Kako se koristi
 

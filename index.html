@@ -68,8 +68,11 @@
               <label for="model">Model <span class="label-soft">(možeš promijeniti)</span></label>
               <button type="button" class="link-btn" id="refreshModelsBtn" title="Učitaj trenutno dostupne modele od provajdera">↻ Osvježi listu</button>
             </div>
-            <input type="text" id="model" list="modelList" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="npr. gemini-4-hydrogen">
-            <datalist id="modelList"></datalist>
+            <div class="model-combo" id="modelCombo">
+              <input type="text" id="model" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="modelList" aria-expanded="false" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="npr. gemini-4-hydrogen">
+              <button type="button" class="model-caret" id="modelToggle" tabindex="-1" aria-label="Prikaži listu modela">▾</button>
+              <div class="model-list" id="modelList" role="listbox" aria-label="Dostupni modeli" hidden></div>
+            </div>
             <div class="api-hint" id="modelHint">Preporučeni modeli za izabranog provajdera.</div>
           </div>
         </div>
